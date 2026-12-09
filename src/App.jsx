@@ -1,4 +1,4 @@
-Complete React source code. Copy the code below into the file src/App.jsx.
+import React from 'react'Complete React source code. Copy the code below into the file src/App.jsx.
 
 import React from 'react'
 import {
