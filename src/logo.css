@@ -1,0 +1,9 @@
+/* Use the repository's original logo asset in the existing header mark. */
+.rz-mark {
+  overflow: hidden;
+  border: 0;
+  background: url('../IMG_3790.jpeg') center / contain no-repeat;
+  box-shadow: none;
+  color: transparent;
+  font-size: 0;
+}
