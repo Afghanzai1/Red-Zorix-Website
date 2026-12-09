@@ -1,1 +1,18 @@
 
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "red-zorix-website",
+  "main": "./worker/index.js",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "redzorix-db",
+      "database_id": "NEED_DATABASE_ID"
+    }
+  ]
+}
