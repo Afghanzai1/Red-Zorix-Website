@@ -1,4 +1,5 @@
-import React from 'react'
+
+import React, { useEffect, useState } from 'react'
 import {
   ArrowRight,
   ShieldCheck,
@@ -12,11 +13,9 @@ import {
   CheckCircle2,
   Send,
   RefreshCw,
-  FileText
+  FileText,
+  Building2
 } from 'lucide-react'
-
-const API = '/api/offers'
-
 
 const API = '/api/offers'
 
@@ -28,743 +27,733 @@ const products = [
   'LPG',
   'Fuel Oil',
   'Granular Sulphur',
-  'Bitumen'
+  'Bitumen',
+  'Other'
 ]
 
-const services = [
-  {
-    icon: ShieldCheck,
-    title: 'Counterparty Review',
-    text: 'Structured review of counterparties, commercial authority and available transaction evidence.'
-  },
-  {
-    icon: Globe2,
-    title: 'Commercial Coordination',
-    text: 'Connecting commercial interests and coordinating communication between parties.'
-  },
-  {
-    icon: Handshake,
-    title: 'Transaction Support',
-    text: 'Supporting negotiations, documentation review and practical transaction planning.'
-  }
-]
+const initialForm = {
+  role: 'Buyer',
+  product_name: 'EN590 10 PPM',
+  quantity: '',
+  price: '',
+  delivery_location: '',
+  procedure_url: '',
+  submitter_email: '',
+  terms_accepted: false
+}
 
-const disclaimer = `RED ZORIX OIL TRADING LLC operates as an independent oil trading information and business connection platform. Buyers, sellers, and brokers may independently submit and publish their oil buying or selling offers through our online platform. RED ZORIX facilitates the publication of submitted offers and connects interested parties. The information displayed is provided by the respective submitters and is not independently verified or guaranteed by RED ZORIX. RED ZORIX does not warrant the accuracy, authenticity, availability, ownership, financial capacity, or performance of any party or offer. All parties are responsible for conducting their own due diligence, verification, negotiations, and contractual arrangements before entering into any transaction. Publication of an offer does not constitute an endorsement, verification, or guarantee by RED ZORIX.`
-
-export default function App() {
-  const [menuOpen, setMenuOpen] = React.useState(false)
-  const [offers, setOffers] = React.useState([])
-  const [loadingOffers, setLoadingOffers] = React.useState(true)
-  const [submitting, setSubmitting] = React.useState(false)
-  const [message, setMessage] = React.useState('')
-  const [messageType, setMessageType] = React.useState('')
-  const [accepted, setAccepted] = React.useState(false)
-
-  const [form, setForm] = React.useState({
-    role: 'Buyer',
-    product_name: '',
-    quantity: '',
-    price: '',
-    delivery_location: '',
-    procedure_url: ''
-  })
-
-  const closeMenu = () => setMenuOpen(false)
-
-  const updateField = (event) => {
-    const { name, value } = event.target
-    setForm(previous => ({
-      ...previous,
-      [name]: value
-    }))
-  }
+function App() {
+  const [offers, setOffers] = useState([])
+  const [loadingOffers, setLoadingOffers] = useState(true)
+  const [loadingSubmit, setLoadingSubmit] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [form, setForm] = useState(initialForm)
+  const [message, setMessage] = useState(null)
 
   const loadOffers = async () => {
     setLoadingOffers(true)
-
     try {
       const response = await fetch(API)
-
-      if (!response.ok) {
-        throw new Error('Unable to load offers')
-      }
-
+      if (!response.ok) throw new Error('Could not load offers')
       const data = await response.json()
-      setOffers(Array.isArray(data) ? data : [])
-
-    } catch {
-      setMessage('Offers could not be loaded. Please try again later.')
-      setMessageType('error')
-
+      setOffers(Array.isArray(data) ? data : (data.offers || []))
+    } catch (error) {
+      setOffers([])
     } finally {
       setLoadingOffers(false)
     }
   }
 
-  React.useEffect(() => {
+  useEffect(() => {
     loadOffers()
   }, [])
 
+  const updateField = (event) => {
+    const { name, value, type, checked } = event.target
+    setForm((current) => ({
+      ...current,
+      [name]: type === 'checkbox' ? checked : value
+    }))
+  }
+
   const submitOffer = async (event) => {
     event.preventDefault()
+    setMessage(null)
 
-    setMessage('')
-    setMessageType('')
-
-    if (!accepted) {
-      setMessage('Please accept the disclaimer before submitting.')
-      setMessageType('error')
+    if (!form.terms_accepted) {
+      setMessage({
+        type: 'error',
+        text: 'Please accept the disclaimer before submitting.'
+      })
       return
     }
 
-    setSubmitting(true)
+    setLoadingSubmit(true)
 
     try {
       const response = await fetch(API, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          ...form,
-          terms_accepted: true
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
       })
 
-      const result = await response.json()
+      const result = await response.json().catch(() => ({}))
 
       if (!response.ok) {
         throw new Error(
-          result.error || 'Unable to publish your offer.'
+          result.error || result.message || 'Submission failed.'
         )
       }
 
-      setMessage('Your offer has been published successfully.')
-      setMessageType('success')
-
-      setForm({
-        role: 'Buyer',
-        product_name: '',
-        quantity: '',
-        price: '',
-        delivery_location: '',
-        procedure_url: ''
+      setMessage({
+        type: 'success',
+        text: 'Your offer has been submitted successfully.'
       })
 
-      setAccepted(false)
-
+      setForm(initialForm)
       await loadOffers()
 
     } catch (error) {
-      setMessage(
-        error.message || 'Submission failed. Please try again.'
-      )
-      setMessageType('error')
-
+      setMessage({
+        type: 'error',
+        text: error.message || 'Unable to submit your offer.'
+      })
     } finally {
-      setSubmitting(false)
+      setLoadingSubmit(false)
     }
   }
 
+  const closeMenu = () => setMobileMenuOpen(false)
+
   return (
-    <div className="site">
+    <div className="rz-site">
+      <header className="rz-header">
+        <div className="rz-container rz-nav">
 
-      <header className="header">
-
-        <a className="brand" href="#">
-          <span className="brand-mark">RZ</span>
-          <span>
-            <strong>RED ZORIX</strong>
-            <small>OIL TRADING LLC</small>
-          </span>
-        </a>
-
-        <button
-          className="menu-toggle"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle menu"
-        >
-          {menuOpen ? <X /> : <Menu />}
-        </button>
-
-        <nav className={menuOpen ? 'nav open' : 'nav'}>
-          <a href="#about" onClick={closeMenu}>About Us</a>
-          <a href="#products" onClick={closeMenu}>Products</a>
-          <a href="#offers" onClick={closeMenu}>Oil Offers</a>
-          <a href="#services" onClick={closeMenu}>Services</a>
-          <a href="#contact" onClick={closeMenu}>Contact</a>
-
-          <a
-            className="nav-cta"
-            href="#submit-offer"
-            onClick={closeMenu}
-          >
-            Submit an Offer <ArrowRight size={16} />
+          <a className="rz-brand" href="#home" onClick={closeMenu}>
+            <span className="rz-mark">RZ</span>
+            <span>
+              <strong>RED ZORIX</strong>
+              <small>OIL TRADING LLC</small>
+            </span>
           </a>
-        </nav>
 
+          <button
+            className="rz-menu"
+            type="button"
+            aria-label="Toggle menu"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            {mobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
+          </button>
+
+          <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
+            <a href="#home" onClick={closeMenu}>Home</a>
+            <a href="#company" onClick={closeMenu}>Company</a>
+            <a href="#products" onClick={closeMenu}>Products</a>
+            <a href="#offers" onClick={closeMenu}>Oil Offers</a>
+            <a href="#services" onClick={closeMenu}>Services</a>
+            <a href="#contact" onClick={closeMenu}>Contact</a>
+          </nav>
+
+        </div>
       </header>
 
       <main>
 
-        <section className="hero">
-
-          <div className="hero-content">
-
-            <span className="eyebrow">
-              ENERGY · TRADE · PARTNERSHIP
-            </span>
-
-            <h1>Connecting Global Energy Markets.</h1>
-
-            <p>
-              Commercial coordination and transaction support
-              for international oil and petroleum product trade.
-            </p>
-
-            <div className="hero-actions">
-
-              <a className="btn-primary" href="#submit-offer">
-                Submit an Oil Offer <ArrowRight size={17} />
-              </a>
-
-              <a className="btn-outline" href="#products">
-                Explore Products
-              </a>
-
-            </div>
-
-            <div className="hero-note">
-              <ShieldCheck size={17} />
-              Verification. Analysis. Responsible Execution.
-            </div>
-
-          </div>
-
-          <div className="hero-visual">
-            <div className="visual-card">
-              <Droplets size={38} />
-              <span>GLOBAL COMMODITY TRADE</span>
-              <strong>OIL FOR MONEY</strong>
-              <small>ENERGY · TRADE · PARTNERSHIP</small>
-            </div>
-          </div>
-
-        </section>
-
-        <section className="trust-strip">
-          <div>
-            <strong>01</strong>
-            <span>Market Analysis</span>
-          </div>
-          <div>
-            <strong>02</strong>
-            <span>Commercial Review</span>
-          </div>
-          <div>
-            <strong>03</strong>
-            <span>Execution Planning</span>
-          </div>
-          <div>
-            <strong>04</strong>
-            <span>Risk Awareness</span>
-          </div>
-        </section>
-
-        <section className="section about" id="about">
-
-          <div className="section-heading">
-            <span className="eyebrow">WHO WE ARE</span>
-            <h2>
-              Trade with clarity.
-              <br />
-              Proceed with evidence.
-            </h2>
-          </div>
-
-          <div className="about-text">
-
-            <p>
-              RED ZORIX OIL TRADING LLC is a Dubai-based company
-              focused on international crude oil and refined petroleum
-              product trading opportunities.
-            </p>
-
-            <p>
-              Our approach emphasizes commercial clarity, documented
-              communication and practical risk awareness throughout
-              the transaction process.
-            </p>
-
-            <a className="text-link" href="#services">
-              Discover our approach <ArrowRight size={16} />
-            </a>
-
-          </div>
-
-        </section>
-
-        <section className="section products" id="products">
-
-          <div className="section-title">
-            <span className="eyebrow">OUR COMMODITIES</span>
-            <h2>Oil & Petroleum Products</h2>
-            <p>
-              Commercial interests across selected global energy commodities.
-            </p>
-          </div>
-
-          <div className="product-grid">
-
-            {products.map((product, index) => (
-              <div className="product-card" key={product}>
-
-                <span className="product-number">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-
-                <Droplets size={25} />
-
-                <h3>{product}</h3>
-
-                <span className="product-arrow">
-                  <ArrowRight size={17} />
-                </span>
-
-              </div>
-            ))}
-
-          </div>
-
-        </section>
-
-        <section className="section offers-section" id="offers">
-
-          <div className="section-title">
-            <span className="eyebrow">
-              BUYERS · SELLERS · BROKERS
-            </span>
-
-            <h2>Latest Oil Buying & Selling Offers</h2>
-
-            <p>
-              Browse submitted opportunities or publish your own
-              commercial requirement.
-            </p>
-          </div>
-
-          <div className="offers-toolbar">
-
-            <strong>Published Offers</strong>
-
-            <button
-              type="button"
-              onClick={loadOffers}
-              className="refresh-button"
-            >
-              <RefreshCw size={16} />
-              Refresh Offers
-            </button>
-
-          </div>
-
-          {loadingOffers ? (
-
-            <p className="offers-status">
-              Loading offers...
-            </p>
-
-          ) : offers.length === 0 ? (
-
-            <div className="offers-empty">
-              <Droplets size={30} />
-              <h3>No published offers yet</h3>
-              <p>Newly submitted offers will appear here.</p>
-            </div>
-
-          ) : (
-
-            <div className="offers-list">
-
-              {offers.map(offer => (
-
-                <article className="offer-card" key={offer.id}>
-
-                  <div className="offer-card-heading">
-                    <Droplets size={21} />
-                    <h3>{offer.product_name}</h3>
-                  </div>
-
-                  <div className="offer-details">
-
-                    <div>
-                      <small>Quantity</small>
-                      <strong>{offer.quantity}</strong>
-                    </div>
-
-                    <div>
-                      <small>Price</small>
-                      <strong>{offer.price}</strong>
-                    </div>
-
-                    <div>
-                      <small>Delivery Location</small>
-                      <strong>{offer.delivery_location}</strong>
-                    </div>
-
-                  </div>
-
-                  {offer.procedure_url && (
-                    <a
-                      className="procedure-link"
-                      href={offer.procedure_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <FileText size={16} />
-                      View Procedure
-                    </a>
-                  )}
-
-                </article>
-
-              ))}
-
-            </div>
-
-          )}
-
-          <div className="submit-offer-callout">
+        <section className="rz-hero" id="home">
+          <div className="rz-container rz-hero-grid">
 
             <div>
-              <span className="eyebrow">HAVE A REQUIREMENT?</span>
-              <h3>Publish your oil offer.</h3>
+              <div className="rz-eyebrow">
+                International Oil & Energy Trading
+              </div>
+
+              <h1>
+                Commercial Clarity. Verified Process. Responsible Execution.
+              </h1>
+
               <p>
-                Buyers, sellers and brokers can submit offers online.
+                RED ZORIX OIL TRADING LLC is a Dubai-based oil trading
+                company focused on connecting commercial interests and
+                supporting structured oil and petroleum product transactions.
+              </p>
+
+              <div className="rz-actions">
+                <a className="rz-btn rz-btn-gold" href="#offers">
+                  Explore Oil Offers <ArrowRight size={16} />
+                </a>
+
+                <a className="rz-btn rz-btn-outline" href="#contact">
+                  Contact Red Zorix
+                </a>
+              </div>
+            </div>
+
+            <div className="rz-hero-panel">
+              <h3>OUR COMMERCIAL APPROACH</h3>
+
+              <div className="rz-metric">
+                <ShieldCheck size={23} />
+                <div>
+                  <strong>Counterparty Awareness</strong>
+                  <span>
+                    Review available identity, authority and transaction evidence.
+                  </span>
+                </div>
+              </div>
+
+              <div className="rz-metric">
+                <Globe2 size={23} />
+                <div>
+                  <strong>International Connections</strong>
+                  <span>
+                    Coordinate communication between relevant commercial parties.
+                  </span>
+                </div>
+              </div>
+
+              <div className="rz-metric">
+                <Handshake size={23} />
+                <div>
+                  <strong>Structured Execution</strong>
+                  <span>
+                    Support clear procedures, documentation and practical planning.
+                  </span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <section className="rz-section rz-section-white" id="company">
+          <div className="rz-container">
+
+            <div className="rz-section-head">
+              <div className="rz-kicker">About Red Zorix</div>
+
+              <h2>Professional Oil Trading Coordination</h2>
+
+              <p>
+                Commercial decisions should be based on evidence,
+                realistic procedures and risk awareness—not unsupported promises.
               </p>
             </div>
 
-            <a className="btn-primary" href="#submit-offer">
-              Submit an Offer <ArrowRight size={17} />
-            </a>
+            <div className="rz-about-grid">
 
-          </div>
+              <div className="rz-panel">
+                <h3>Our Role</h3>
 
-        </section>
+                <p>
+                  RED ZORIX OIL TRADING LLC operates from Dubai, UAE.
+                  We work to identify relevant buyer and seller interests,
+                  clarify commercial requirements and coordinate communication
+                  and transaction steps where there is a workable basis.
+                </p>
 
-        <section className="section submit-section" id="submit-offer">
-
-          <div className="section-title">
-            <span className="eyebrow">ONLINE OFFER SUBMISSION</span>
-            <h2>Submit an Oil Offer</h2>
-            <p>
-              Complete the form below. Published information is supplied
-              by the submitting party.
-            </p>
-          </div>
-
-          <form className="offer-form" onSubmit={submitOffer}>
-
-            <div className="form-field">
-
-              <label htmlFor="role">
-                Your Commercial Role *
-              </label>
-
-              <select
-                id="role"
-                name="role"
-                value={form.role}
-                onChange={updateField}
-                required
-              >
-                <option value="Buyer">Buyer</option>
-                <option value="Seller">Seller</option>
-                <option value="Broker">Broker</option>
-              </select>
-
-            </div>
-
-            <div className="form-field">
-
-              <label htmlFor="product_name">
-                Product Name *
-              </label>
-
-              <input
-                id="product_name"
-                name="product_name"
-                value={form.product_name}
-                onChange={updateField}
-                placeholder="e.g. EN590 10 PPM"
-                maxLength={150}
-                required
-              />
-
-            </div>
-
-            <div className="form-field">
-
-              <label htmlFor="quantity">Quantity *</label>
-
-              <input
-                id="quantity"
-                name="quantity"
-                value={form.quantity}
-                onChange={updateField}
-                placeholder="e.g. 50,000 MT per month"
-                maxLength={100}
-                required
-              />
-
-            </div>
-
-            <div className="form-field">
-
-              <label htmlFor="price">Price *</label>
-
-              <input
-                id="price"
-                name="price"
-                value={form.price}
-                onChange={updateField}
-                placeholder="e.g. USD 620 / MT"
-                maxLength={100}
-                required
-              />
-
-            </div>
-
-            <div className="form-field">
-
-              <label htmlFor="delivery_location">
-                Delivery Location *
-              </label>
-
-              <input
-                id="delivery_location"
-                name="delivery_location"
-                value={form.delivery_location}
-                onChange={updateField}
-                placeholder="e.g. FOB Fujairah, UAE"
-                maxLength={200}
-                required
-              />
-
-            </div>
-
-            <div className="form-field full-width">
-
-              <label htmlFor="procedure_url">
-                Attach Procedure – Document Link *
-              </label>
-
-              <input
-                id="procedure_url"
-                name="procedure_url"
-                type="url"
-                value={form.procedure_url}
-                onChange={updateField}
-                placeholder="https://..."
-                maxLength={2000}
-                required
-              />
-
-              <small>
-                Provide a link to your procedure document.
-                Direct PDF upload will be added separately.
-              </small>
-
-            </div>
-
-            <div className="form-disclaimer">
-
-              <h3>
-                <ShieldCheck size={19} />
-                Publication Disclaimer
-              </h3>
-
-              <p>{disclaimer}</p>
-
-              <label className="acceptance">
-
-                <input
-                  type="checkbox"
-                  checked={accepted}
-                  onChange={event => setAccepted(event.target.checked)}
-                  required
-                />
-
-                <span>
-                  I confirm that the information I submit is provided by me,
-                  and I have read and accepted the publication disclaimer.
-                </span>
-
-              </label>
-
-            </div>
-
-            {message && (
-              <div
-                className={`form-message ${messageType}`}
-                role="status"
-              >
-                {message}
+                <p>
+                  Our role in each transaction is defined by the actual mandate,
+                  authority, documentation and written agreement between the parties.
+                </p>
               </div>
-            )}
 
-            <button
-              className="btn-primary submit-button"
-              type="submit"
-              disabled={submitting}
-            >
-              {submitting
-                ? 'Publishing...'
-                : 'Submit & Publish Offer'}
+              <div className="rz-panel">
+                <h3>Our Working Principles</h3>
 
-              <Send size={17} />
-            </button>
+                <div className="rz-check-list">
 
-          </form>
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Evidence before claims and commitments.
+                  </div>
 
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Clear identification of buyer, seller and intermediary roles.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Practical review of procedures and transaction risks.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Transparent communication and documented responsibilities.
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+          </div>
         </section>
 
-        <section className="section services" id="services">
+        <section className="rz-section" id="products">
+          <div className="rz-container">
 
-          <div className="section-title">
-            <span className="eyebrow">WHAT WE DO</span>
-            <h2>Commercial Support</h2>
-            <p>
-              A structured approach to international trade opportunities.
-            </p>
+            <div className="rz-section-head">
+              <div className="rz-kicker">Products</div>
+
+              <h2>Crude Oil & Refined Petroleum Products</h2>
+
+              <p>
+                Commercial enquiries may cover the following product categories,
+                subject to specification, origin, availability and agreed terms.
+              </p>
+            </div>
+
+            <div className="rz-products">
+              {products.filter((item) => item !== 'Other').map((product) => (
+                <div className="rz-product" key={product}>
+                  <Droplets size={18} />
+                  {product}
+                </div>
+              ))}
+            </div>
+
           </div>
+        </section>
 
-          <div className="service-grid">
+        <section className="rz-section rz-section-white" id="offers">
+          <div className="rz-container">
 
-            {services.map(({ icon: Icon, title, text }) => (
+            <div className="rz-section-head">
+              <div className="rz-kicker">Commercial Exchange</div>
+              <h2>Latest Oil Buying & Selling Offers</h2>
+              <p>
+                Review submitted commercial interests or publish a buyer,
+                seller or broker offer using the form below.
+              </p>
+            </div>
 
-              <article className="service-card" key={title}>
+            <div className="rz-offers-wrap">
 
-                <div className="service-icon">
-                  <Icon size={27} />
+              <div className="rz-offers-top">
+                <h3>Published Offers</h3>
+
+                <button
+                  className="rz-btn rz-btn-outline"
+                  style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                  onClick={loadOffers}
+                  type="button"
+                >
+                  <RefreshCw size={14} /> Refresh
+                </button>
+              </div>
+
+              {loadingOffers ? (
+                <div className="rz-loading">Loading offers...</div>
+              ) : offers.length === 0 ? (
+                <div className="rz-empty">
+                  No published offers are currently available.
+                </div>
+              ) : (
+                <div className="rz-table-scroll">
+                  <table className="rz-table">
+                    <thead>
+                      <tr>
+                        <th>Type</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Delivery Location</th>
+                        <th>Procedure</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {offers.map((offer, index) => (
+                        <tr key={offer.id || index}>
+                          <td>
+                            <span className="rz-role">
+                              {offer.role}
+                            </span>
+                          </td>
+
+                          <td>{offer.product_name}</td>
+                          <td>{offer.quantity}</td>
+                          <td>{offer.price || 'On request'}</td>
+                          <td>{offer.delivery_location}</td>
+
+                          <td>
+                            {offer.procedure_url ? (
+                              <a
+                                href={offer.procedure_url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                View <FileText size={13} />
+                              </a>
+                            ) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+            </div>
+
+            <div style={{ height: 24 }} />
+
+            <div className="rz-panel">
+              <h3>Submit a Commercial Offer</h3>
+
+              <p>
+                Complete the fields below. Do not submit confidential
+                banking details, passport copies or sensitive personal
+                documents through this public form.
+              </p>
+
+              <form onSubmit={submitOffer}>
+                <div className="rz-form-grid">
+
+                  <div className="rz-field">
+                    <label htmlFor="role">I am a *</label>
+
+                    <select
+                      id="role"
+                      name="role"
+                      value={form.role}
+                      onChange={updateField}
+                      required
+                    >
+                      <option value="Buyer">Buyer</option>
+                      <option value="Seller">Seller</option>
+                      <option value="Broker">Broker / Intermediary</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="product_name">Product *</label>
+
+                    <select
+                      id="product_name"
+                      name="product_name"
+                      value={form.product_name}
+                      onChange={updateField}
+                      required
+                    >
+                      {products.map((product) => (
+                        <option key={product} value={product}>
+                          {product}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="quantity">Quantity / Volume *</label>
+
+                    <input
+                      id="quantity"
+                      name="quantity"
+                      value={form.quantity}
+                      onChange={updateField}
+                      placeholder="e.g. 50,000 MT per month"
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="price">Price / Pricing Terms</label>
+
+                    <input
+                      id="price"
+                      name="price"
+                      value={form.price}
+                      onChange={updateField}
+                      placeholder="e.g. Platts + premium / On request"
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="delivery_location">
+                      Delivery Location *
+                    </label>
+
+                    <input
+                      id="delivery_location"
+                      name="delivery_location"
+                      value={form.delivery_location}
+                      onChange={updateField}
+                      placeholder="Port, country or delivery basis"
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="submitter_email">Business Email</label>
+
+                    <input
+                      id="submitter_email"
+                      name="submitter_email"
+                      type="email"
+                      value={form.submitter_email}
+                      onChange={updateField}
+                      placeholder="name@company.com"
+                    />
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="procedure_url">
+                      Procedure / Supporting Document Link
+                    </label>
+
+                    <input
+                      id="procedure_url"
+                      name="procedure_url"
+                      type="url"
+                      value={form.procedure_url}
+                      onChange={updateField}
+                      placeholder="https://..."
+                    />
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label className="rz-terms">
+                      <input
+                        type="checkbox"
+                        name="terms_accepted"
+                        checked={form.terms_accepted}
+                        onChange={updateField}
+                      />
+
+                      <span>
+                        I confirm that the information submitted is accurate
+                        to the best of my knowledge and I accept the disclaimer below.
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <button
+                      className="rz-btn rz-btn-gold rz-submit"
+                      type="submit"
+                      disabled={loadingSubmit}
+                    >
+                      {loadingSubmit
+                        ? 'Submitting...'
+                        : <>Submit Offer <Send size={15} /></>}
+                    </button>
+                  </div>
+
                 </div>
 
-                <h3>{title}</h3>
-                <p>{text}</p>
+                {message && (
+                  <div
+                    className={`rz-message ${
+                      message.type === 'success' ? 'rz-success' : 'rz-error'
+                    }`}
+                    role="status"
+                  >
+                    {message.text}
+                  </div>
+                )}
 
-              </article>
+              </form>
+            </div>
 
-            ))}
+            <div style={{ height: 18 }} />
+
+            <div className="rz-disclaimer">
+              <strong>Important Notice:</strong> Offers and information
+              submitted by users are provided by the submitters. Publication
+              on this website does not mean that RED ZORIX OIL TRADING LLC
+              has independently verified, approved or guaranteed the identity,
+              authority, product, availability, title, financial capacity or
+              performance of any party. All parties must conduct their own
+              due diligence and agree transaction terms directly in properly
+              executed documents. Do not rely on an online offer as proof
+              of product or funds.
+            </div>
 
           </div>
-
         </section>
 
-        <section className="principles">
+        <section className="rz-section" id="services">
+          <div className="rz-container">
 
-          <span className="eyebrow">OUR PRINCIPLES</span>
+            <div className="rz-section-head">
+              <div className="rz-kicker">What We Do</div>
+              <h2>Our Commercial Services</h2>
+              <p>
+                Practical support for international oil and petroleum
+                product transactions, subject to agreed scope and mandate.
+              </p>
+            </div>
 
-          <h2>
-            Claims are not proof.
-            <br />
-            Evidence matters.
-          </h2>
+            <div className="rz-services-grid">
 
-          <p>
-            Our decisions are guided by market analysis, verification,
-            execution planning and risk awareness — not verbal promises
-            or unsupported documents.
-          </p>
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Droplets size={25} />
+                </div>
+                <h3>Oil Trading</h3>
+                <p>
+                  Crude oil and refined petroleum product trading
+                  opportunities, based on product specifications,
+                  commercial terms and counterparty requirements.
+                </p>
+              </div>
 
-          <div className="principle-points">
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Handshake size={25} />
+                </div>
+                <h3>Commercial Coordination</h3>
+                <p>
+                  Communication and coordination between buyers,
+                  sellers and authorized commercial representatives.
+                </p>
+              </div>
 
-            <span>
-              <CheckCircle2 />
-              Documented communication
-            </span>
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <ShieldCheck size={25} />
+                </div>
+                <h3>Commercial Risk Awareness</h3>
+                <p>
+                  Review of available transaction information,
+                  identification of potential risks and support
+                  for more structured commercial decisions.
+                </p>
+              </div>
 
-            <span>
-              <CheckCircle2 />
-              Clear commercial roles
-            </span>
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <FileText size={25} />
+                </div>
+                <h3>Transaction Documentation</h3>
+                <p>
+                  Support in organizing commercial requirements,
+                  reviewing transaction procedures and coordinating
+                  documentation between relevant parties.
+                </p>
+              </div>
 
-            <span>
-              <CheckCircle2 />
-              Evidence-based assessment
-            </span>
-
+            </div>
           </div>
-
         </section>
 
-        <section className="contact section" id="contact">
+        <section className="rz-section rz-section-white" id="contact">
+          <div className="rz-container">
 
-          <div>
-            <span className="eyebrow">START A CONVERSATION</span>
+            <div className="rz-section-head">
+              <div className="rz-kicker">Get in Touch</div>
+              <h2>Contact RED ZORIX</h2>
+              <p>
+                For oil trading enquiries, commercial cooperation
+                and business communication, contact our Dubai office.
+              </p>
+            </div>
 
-            <h2>
-              Discuss a genuine
-              <br />
-              trade opportunity.
-            </h2>
+            <div className="rz-contact-grid">
 
-            <p>
-              Contact our team with your commercial requirements.
-            </p>
+              <div className="rz-panel">
+                <h3>RED ZORIX OIL TRADING LLC</h3>
+
+                <div className="rz-contact-item">
+                  <Building2 size={20} />
+                  <div>
+                    <strong>Business Location</strong>
+                    <span>Dubai, United Arab Emirates</span>
+                  </div>
+                </div>
+
+                <div className="rz-contact-item">
+                  <Globe2 size={20} />
+                  <div>
+                    <strong>Website</strong>
+                    <a href="https://redzorix.com" target="_blank" rel="noreferrer">
+                      www.redzorix.com
+                    </a>
+                  </div>
+                </div>
+
+                <div className="rz-contact-item">
+                  <Mail size={20} />
+                  <div>
+                    <strong>Email</strong>
+                    <a href="mailto:info@redzorix.com">
+                      info@redzorix.com
+                    </a>
+                  </div>
+                </div>
+
+                <div className="rz-contact-item">
+                  <Phone size={20} />
+                  <div>
+                    <strong>WhatsApp</strong>
+                    <span>Contact us by email for business enquiries.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rz-contact-panel">
+                <h3>Discuss a Commercial Requirement</h3>
+
+                <p>
+                  Send your company introduction, product requirement
+                  or commercial enquiry to our business email.
+                </p>
+
+                <a
+                  className="rz-btn rz-btn-gold"
+                  href="mailto:info@redzorix.com?subject=RED%20ZORIX%20Commercial%20Enquiry"
+                >
+                  <Mail size={16} /> Email Red Zorix
+                </a>
+
+                <div className="rz-contact-note">
+                  Please do not send original identity documents,
+                  bank credentials or confidential financial information
+                  through an unsecured channel.
+                </div>
+              </div>
+
+            </div>
           </div>
-
-          <div className="contact-card">
-
-            <a href="mailto:info@redzorix.com">
-              <Mail />
-              info@redzorix.com
-            </a>
-
-            <a
-              href="https://wa.me/971585269898"
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Phone />
-              +971 58 526 9898
-            </a>
-
-            <span>
-              <Globe2 />
-              Dubai, United Arab Emirates
-            </span>
-
-          </div>
-
-        </section>
-
-        <section className="disclaimer">
-          <ShieldCheck size={21} />
-          <p>{disclaimer}</p>
         </section>
 
       </main>
 
-      <footer className="footer">
+      <footer className="rz-footer">
+        <div className="rz-container rz-footer-inner">
 
-        <a className="brand footer-brand" href="#">
-          <span className="brand-mark">RZ</span>
-          <span>
-            <strong>RED ZORIX</strong>
-            <small>OIL TRADING LLC</small>
-          </span>
-        </a>
+          <div className="rz-footer-brand">
+            <strong>RED ZORIX OIL TRADING LLC</strong>
+            <span>International Oil & Energy Trading</span>
+          </div>
 
-        <span>ENERGY · TRADE · PARTNERSHIP</span>
+          <div className="rz-footer-links">
+            <a href="#home">Home</a>
+            <a href="#company">Company</a>
+            <a href="#products">Products</a>
+            <a href="#offers">Oil Offers</a>
+            <a href="#services">Services</a>
+            <a href="#contact">Contact</a>
+          </div>
 
-        <span>
-          © {new Date().getFullYear()} RED ZORIX OIL TRADING LLC
-        </span>
+          <div className="rz-footer-bottom">
+            <span>
+              © {new Date().getFullYear()} RED ZORIX OIL TRADING LLC.
+              All rights reserved.
+            </span>
+            <a href="https://redzorix.com" target="_blank" rel="noreferrer">
+              redzorix.com
+            </a>
+          </div>
 
-        <strong>OIL FOR MONEY</strong>
-
+        </div>
       </footer>
 
     </div>
   )
 }
+
+export default App
