@@ -1,4 +1,9 @@
-import React from 'react'import {
+import React from 'react'
+import {
+  ArrowRight,
+  ShieldCheck,
+  Globe2,
+  Droplets,
   ArrowRight,
   ShieldCheck,
   Globe2,
