@@ -4,10 +4,6 @@ import {
   ShieldCheck,
   Globe2,
   Droplets,
-  ArrowRight,
-  ShieldCheck,
-  Globe2,
-  Droplets,
   Handshake,
   Mail,
   Phone,
@@ -18,6 +14,9 @@ import {
   RefreshCw,
   FileText
 } from 'lucide-react'
+
+const API = '/api/offers'
+
 
 const API = '/api/offers'
 
