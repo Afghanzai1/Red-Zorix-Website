@@ -351,23 +351,23 @@ if (!submittedProduct) {
   })
   return
 }
-    setLoadingSubmit(true)
+    
+setLoadingSubmit(true)
 
-    try {
-      const formData = new FormData()
+try {
+  const formData = new FormData()
 
-      formData.append('offer_type', offer.offer_type)
-      formData.append('product_name', offer.product_name)
-      formData.append('quantity', offer.quantity)
-      formData.append('price', offer.price)
-      formData.append('delivery_location', offer.delivery_location)
-      formData.append('terms_accepted', 'true')
+  formData.append('offer_type', offer.offer_type)
+  formData.append('product_name', submittedProduct)
+  formData.append('quantity', offer.quantity)
+  formData.append('price', offer.price)
+  formData.append('delivery_location', offer.delivery_location)
+  formData.append('terms_accepted', 'true')
 
-      formData.append('product_name', submittedProduct)
+  if (attachment) {
+    formData.append('attachment', attachment)
+  }
 
-if (attachment) {
-  formData.append('attachment', attachment)
-}
 
       const response = await fetch(`${API}/offers`, {
         method: 'POST',
