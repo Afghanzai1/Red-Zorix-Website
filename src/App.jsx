@@ -1041,63 +1041,50 @@ setAttachment(null)
                         </select>
                       </div>
 
-                      <div className="rz-field">
-                        <label htmlFor="offer_product">Product *</label>
-                        <select
-                          id="offer_product"
-                          name="product_name"
-                          value={offer.product_name}
-                          onChange={updateOffer}
-                          required
-                        >
-                          {products.map(product => (
-                            <option key={product} value={product}>
-                              {product}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                   <div className="rz-field">
+  <label htmlFor="offer_product">Product *</label>
+  <select
+    id="offer_product"
+    name="product_name"
+    value={offer.product_name}
+    onChange={updateOffer}
+    required
+  >
+    {products.map(product => (
+      <option key={product} value={product}>
+        {product}
+      </option>
+    ))}
+  </select>
+</div>
 
-                      <div className="rz-field">
-                        <label htmlFor="offer_quantity">
-                          Quantity / Volume *
-                        </label>
-                        <input
-                          id="offer_quantity"
-                          name="quantity"
-                          value={offer.quantity}
-                          onChange={updateOffer}
-                          placeholder="e.g. 50,000 MT per month"
-                          required
-                        />
-                      </div>
+{offer.product_name === 'Other Products' && (
+  <div className="rz-field rz-field-full">
+    <label htmlFor="custom_product">Enter Product Name *</label>
+    <input
+      id="custom_product"
+      type="text"
+      value={customProduct}
+      onChange={event => setCustomProduct(event.target.value)}
+      placeholder="Enter the product name"
+      required
+    />
+  </div>
+)}
 
-                      <div className="rz-field">
-                        <label htmlFor="offer_price">
-                          Price / Pricing Terms
-                        </label>
-                        <input
-                          id="offer_price"
-                          name="price"
-                          value={offer.price}
-                          onChange={updateOffer}
-                          placeholder="e.g. Platts + premium / On request"
-                        />
-                      </div>
-
-                      <div className="rz-field rz-field-full">
-                        <label htmlFor="offer_location">
-                          Delivery Location *
-                        </label>
-                        <input
-                          id="offer_location"
-                          name="delivery_location"
-                          value={offer.delivery_location}
-                          onChange={updateOffer}
-                          placeholder="Port, country or delivery basis"
-                          required
-                        />
-                      </div>
+<div className="rz-field">
+  <label htmlFor="offer_quantity">
+    Quantity / Volume *
+  </label>
+  <input
+    id="offer_quantity"
+    name="quantity"
+    value={offer.quantity}
+    onChange={updateOffer}
+    placeholder="e.g. 50,000 MT per month"
+    required
+  />
+</div>
 
                       <div className="rz-field rz-field-full">
                         <label htmlFor="attachment">
