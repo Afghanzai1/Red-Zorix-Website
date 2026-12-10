@@ -335,7 +335,17 @@ function App() {
       })
       return
     }
+const submittedProduct = offer.product_name === 'Other Products'
+  ? customProduct.trim()
+  : offer.product_name
 
+if (!submittedProduct) {
+  setOfferMessage({
+    type: 'error',
+    text: 'Please enter the product name.'
+  })
+  return
+}
     setLoadingSubmit(true)
 
     try {
@@ -348,9 +358,11 @@ function App() {
       formData.append('delivery_location', offer.delivery_location)
       formData.append('terms_accepted', 'true')
 
-      if (attachment) {
-        formData.append('attachment', attachment)
-      }
+      formData.append('product_name', submittedProduct)
+
+if (attachment) {
+  formData.append('attachment', attachment)
+}
 
       const response = await fetch(`${API}/offers`, {
         method: 'POST',
