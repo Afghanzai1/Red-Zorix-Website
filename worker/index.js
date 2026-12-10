@@ -1,4 +1,3 @@
-
 const SESSION_COOKIE = "rz_session";
 const SESSION_HOURS = 8;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -719,6 +718,205 @@ export default {
       return env.ASSETS.fetch(request);
 
     } catch (error) {
+      return json({
+        error: "An unexpected server error occurred."
+      }, 500);
+    }
+  }
+};
+async function getPublicOffers(env) {
+  try {
+    const { results } = await env.DB.prepare(`
+      SELECT
+        id,
+        COALESCE(
+          offer_type,
+          CASE
+            WHEN role = 'Seller' THEN 'Seller Offer'
+            WHEN role = 'Buyer' THEN 'Buyer Request'
+            ELSE 'Buyer Request'
+          END
+        ) AS role,
+        product_name,
+        quantity,
+        price,
+        delivery_location,
+        submitted_at
+      FROM offers
+      WHERE status = 'published'
+      ORDER BY submitted_at DESC
+    `).all();
+
+    return json(results || []);
+
+  } catch (error) {
+    console.error(
+      "[RED_ZORIX_WORKER_ERROR]",
+      JSON.stringify({
+        event: "public_offers_database_failed",
+        error_name: error instanceof Error ? error.name : "UnknownError",
+        error_message: String(error?.message || error || "Unknown error").slice(0, 500)
+      })
+    );
+
+    return json({
+      error: "Unable to retrieve offers."
+    }, 500);
+  }
+}
+
+async function getMyOffers(env, user) {
+  const { results } = await env.DB.prepare(`
+    SELECT
+      id,
+      COALESCE(offer_type, role) AS role,
+      product_name,
+      quantity,
+      price,
+      delivery_location,
+      submitted_at,
+      CASE
+        WHEN procedure_key IS NULL THEN 0
+        ELSE 1
+      END AS has_attachment
+    FROM offers
+    WHERE user_id = ?
+    ORDER BY submitted_at DESC
+  `).bind(user.id).all();
+
+  return json(results || []);
+}
+
+async function getAdminAttachment(request, env, offerId) {
+  const configuredKey = env.ADMIN_API_KEY;
+  const suppliedKey = request.headers.get("X-Admin-Key");
+
+  if (
+    !configuredKey ||
+    !suppliedKey ||
+    !safeEqual(configuredKey, suppliedKey)
+  ) {
+    return json({ error: "Unauthorized." }, 401);
+  }
+
+  if (!env.PROCEDURES) {
+    return json({ error: "Private storage is not connected." }, 503);
+  }
+
+  const offer = await env.DB.prepare(`
+    SELECT procedure_key, procedure_filename
+    FROM offers
+    WHERE id = ?
+    LIMIT 1
+  `).bind(offerId).first();
+
+  if (!offer || !offer.procedure_key) {
+    return json({ error: "Attachment not found." }, 404);
+  }
+
+  const object = await env.PROCEDURES.get(offer.procedure_key);
+
+  if (!object) {
+    return json({ error: "Stored file not found." }, 404);
+  }
+
+  const headers = new Headers();
+
+  object.writeHttpMetadata(headers);
+
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set(
+    "Content-Disposition",
+    "attachment; filename=\"redzorix-offer-" + offerId + "\""
+  );
+
+  return new Response(object.body, {
+    headers
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    try {
+      if (path === "/api/health" && request.method === "GET") {
+        return json({
+          status: "ok",
+          database: "connected"
+        });
+      }
+
+      if (path === "/api/register" && request.method === "POST") {
+        return await register(request, env);
+      }
+
+      if (path === "/api/login" && request.method === "POST") {
+        return await login(request, env);
+      }
+
+      if (path === "/api/logout" && request.method === "POST") {
+        return await logout(request, env);
+      }
+
+      if (path === "/api/session" && request.method === "GET") {
+        const user = await getUser(request, env);
+
+        return json({
+          authenticated: Boolean(user),
+          user: user ? publicUser(user) : null
+        });
+      }
+
+      if (path === "/api/offers" && request.method === "GET") {
+        return await getPublicOffers(env);
+      }
+
+      if (path === "/api/offers" && request.method === "POST") {
+        const user = await getUser(request, env);
+
+        if (!user) {
+          return json({
+            error: "Please log in before submitting an offer."
+          }, 401);
+        }
+
+        return await createOffer(request, env, user);
+      }
+
+      if (path === "/api/my/offers" && request.method === "GET") {
+        const user = await getUser(request, env);
+
+        if (!user) {
+          return json({ error: "Authentication required." }, 401);
+        }
+
+        return await getMyOffers(env, user);
+      }
+
+      const adminMatch = path.match(
+        /^\/api\/admin\/offers\/([0-9]+)\/attachment$/
+      );
+
+      if (adminMatch && request.method === "GET") {
+        return await getAdminAttachment(
+          request,
+          env,
+          adminMatch[1]
+        );
+      }
+
+      return env.ASSETS.fetch(request);
+
+    } catch (error) {
+      logWorkerError(
+        "unhandled_request_error",
+        error,
+        request
+      );
+
       return json({
         error: "An unexpected server error occurred."
       }, 500);
