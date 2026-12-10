@@ -957,7 +957,7 @@ setAttachment(null)
 
                         <div className="rz-field rz-field-full">
                           <label htmlFor="reg_password">
-                            Create Password * (minimum 12 characters)
+                            Create Password * (minimum 6 characters)
                           </label>
                           <input
                             id="reg_password"
@@ -966,7 +966,7 @@ setAttachment(null)
                             value={registration.password}
                             onChange={updateRegistration}
                             autoComplete="new-password"
-                            minLength={12}
+                            minLength={6}
                             maxLength={128}
                             required
                           />
