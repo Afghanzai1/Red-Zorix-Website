@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react'
 import {
   ArrowRight,
@@ -13,10 +14,17 @@ import {
   Send,
   RefreshCw,
   FileText,
-  Building2
+  Building2,
+  LogIn,
+  LogOut,
+  UserPlus,
+  Filter
 } from 'lucide-react'
 
-const API = '/api/offers'
+const API = '/api'
+
+const ACADEMY_URL = 'https://rzoilacademy.store'
+const OILDEXT_URL = 'https://oildext.site'
 
 const products = [
   'Crude Oil',
@@ -30,14 +38,27 @@ const products = [
   'Other'
 ]
 
-const initialForm = {
+const initialRegistration = {
+  full_name: '',
+  company: '',
   role: 'Buyer',
+  country: '',
+  email: '',
+  whatsapp: '',
+  password: ''
+}
+
+const initialLogin = {
+  user_id: '',
+  password: ''
+}
+
+const initialOffer = {
+  offer_type: 'Buyer Request',
   product_name: 'EN590 10 PPM',
   quantity: '',
   price: '',
   delivery_location: '',
-  procedure_url: '',
-  submitter_email: '',
   terms_accepted: false
 }
 
@@ -46,16 +67,39 @@ function App() {
   const [loadingOffers, setLoadingOffers] = useState(true)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [form, setForm] = useState(initialForm)
-  const [message, setMessage] = useState(null)
+
+  const [user, setUser] = useState(null)
+  const [checkingSession, setCheckingSession] = useState(true)
+
+  const [registration, setRegistration] = useState(initialRegistration)
+  const [login, setLogin] = useState(initialLogin)
+  const [offer, setOffer] = useState(initialOffer)
+  const [attachment, setAttachment] = useState(null)
+
+  const [authMessage, setAuthMessage] = useState(null)
+  const [offerMessage, setOfferMessage] = useState(null)
+
+  const [authMode, setAuthMode] = useState('login')
+  const [selectedProduct, setSelectedProduct] = useState('All')
+  const [myOffers, setMyOffers] = useState([])
+  const [loadingMyOffers, setLoadingMyOffers] = useState(false)
+
+  const closeMenu = () => setMobileMenuOpen(false)
 
   const loadOffers = async () => {
     setLoadingOffers(true)
+
     try {
-      const response = await fetch(API)
-      if (!response.ok) throw new Error('Could not load offers')
+      const response = await fetch(`${API}/offers`, {
+        credentials: 'same-origin'
+      })
+
+      if (!response.ok) {
+        throw new Error('Could not load offers.')
+      }
+
       const data = await response.json()
-      setOffers(Array.isArray(data) ? data : (data.offers || []))
+      setOffers(Array.isArray(data) ? data : [])
     } catch (error) {
       setOffers([])
     } finally {
@@ -63,24 +107,208 @@ function App() {
     }
   }
 
+  const loadSession = async () => {
+    setCheckingSession(true)
+
+    try {
+      const response = await fetch(`${API}/session`, {
+        credentials: 'same-origin'
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.authenticated && data.user) {
+        setUser(data.user)
+      } else {
+        setUser(null)
+      }
+    } catch (error) {
+      setUser(null)
+    } finally {
+      setCheckingSession(false)
+    }
+  }
+
+  const loadMyOffers = async () => {
+    if (!user) return
+
+    setLoadingMyOffers(true)
+
+    try {
+      const response = await fetch(`${API}/my/offers`, {
+        credentials: 'same-origin'
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Unable to load your offers.')
+      }
+
+      setMyOffers(Array.isArray(data) ? data : [])
+    } catch (error) {
+      setMyOffers([])
+    } finally {
+      setLoadingMyOffers(false)
+    }
+  }
+
   useEffect(() => {
     loadOffers()
+    loadSession()
   }, [])
 
-  const updateField = (event) => {
+  useEffect(() => {
+    if (user) {
+      loadMyOffers()
+    } else {
+      setMyOffers([])
+    }
+  }, [user])
+
+  const updateRegistration = (event) => {
+    const { name, value } = event.target
+
+    setRegistration(current => ({
+      ...current,
+      [name]: value
+    }))
+  }
+
+  const updateLogin = (event) => {
+    const { name, value } = event.target
+
+    setLogin(current => ({
+      ...current,
+      [name]: value
+    }))
+  }
+
+  const updateOffer = (event) => {
     const { name, value, type, checked } = event.target
-    setForm((current) => ({
+
+    setOffer(current => ({
       ...current,
       [name]: type === 'checkbox' ? checked : value
     }))
   }
 
+  const registerUser = async (event) => {
+    event.preventDefault()
+    setAuthMessage(null)
+
+    try {
+      const response = await fetch(`${API}/register`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify(registration)
+      })
+
+      const result = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Registration failed.')
+      }
+
+      await loadSession()
+
+      setAuthMessage({
+        type: 'success',
+        text: `Registration completed. Your permanent User ID is ${result.user_id}. Please keep it safe.`
+      })
+
+      setRegistration(initialRegistration)
+      setAuthMode('login')
+
+    } catch (error) {
+      setAuthMessage({
+        type: 'error',
+        text: error.message || 'Unable to complete registration.'
+      })
+    }
+  }
+
+  const loginUser = async (event) => {
+    event.preventDefault()
+    setAuthMessage(null)
+
+    try {
+      const response = await fetch(`${API}/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify(login)
+      })
+
+      const result = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Login failed.')
+      }
+
+      setLogin(initialLogin)
+      await loadSession()
+
+      setAuthMessage({
+        type: 'success',
+        text: 'You are now logged in.'
+      })
+
+    } catch (error) {
+      setAuthMessage({
+        type: 'error',
+        text: error.message || 'Unable to log in.'
+      })
+    }
+  }
+
+  const logoutUser = async () => {
+    setAuthMessage(null)
+
+    try {
+      const response = await fetch(`${API}/logout`, {
+        method: 'POST',
+        credentials: 'same-origin'
+      })
+
+      if (!response.ok) {
+        throw new Error('Logout failed.')
+      }
+
+      setUser(null)
+      setMyOffers([])
+      setAuthMessage({
+        type: 'success',
+        text: 'You have logged out successfully.'
+      })
+
+    } catch (error) {
+      setAuthMessage({
+        type: 'error',
+        text: error.message || 'Unable to log out.'
+      })
+    }
+  }
+
   const submitOffer = async (event) => {
     event.preventDefault()
-    setMessage(null)
+    setOfferMessage(null)
 
-    if (!form.terms_accepted) {
-      setMessage({
+    if (!user) {
+      setOfferMessage({
+        type: 'error',
+        text: 'Please log in before submitting an offer.'
+      })
+      return
+    }
+
+    if (!offer.terms_accepted) {
+      setOfferMessage({
         type: 'error',
         text: 'Please accept the disclaimer before submitting.'
       })
@@ -90,30 +318,47 @@ function App() {
     setLoadingSubmit(true)
 
     try {
-      const response = await fetch(API, {
+      const formData = new FormData()
+
+      formData.append('offer_type', offer.offer_type)
+      formData.append('product_name', offer.product_name)
+      formData.append('quantity', offer.quantity)
+      formData.append('price', offer.price)
+      formData.append('delivery_location', offer.delivery_location)
+      formData.append('terms_accepted', 'true')
+
+      if (attachment) {
+        formData.append('attachment', attachment)
+      }
+
+      const response = await fetch(`${API}/offers`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        credentials: 'same-origin',
+        body: formData
       })
 
       const result = await response.json().catch(() => ({}))
 
       if (!response.ok) {
-        throw new Error(
-          result.error || result.message || 'Submission failed.'
-        )
+        throw new Error(result.error || 'Offer submission failed.')
       }
 
-      setMessage({
+      setOfferMessage({
         type: 'success',
         text: 'Your offer has been submitted successfully.'
       })
 
-      setForm(initialForm)
+      setOffer(initialOffer)
+      setAttachment(null)
+
+      const fileInput = document.getElementById('attachment')
+      if (fileInput) fileInput.value = ''
+
       await loadOffers()
+      await loadMyOffers()
 
     } catch (error) {
-      setMessage({
+      setOfferMessage({
         type: 'error',
         text: error.message || 'Unable to submit your offer.'
       })
@@ -122,10 +367,21 @@ function App() {
     }
   }
 
-  const closeMenu = () => setMobileMenuOpen(false)
+  const filteredOffers = selectedProduct === 'All'
+    ? offers
+    : offers.filter(item => item.product_name === selectedProduct)
+
+  const selectProduct = (product) => {
+    setSelectedProduct(product)
+    document.getElementById('published-offers')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    })
+  }
 
   return (
     <div className="rz-site">
+
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
@@ -147,18 +403,27 @@ function App() {
           </button>
 
           <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
-            <a href="#home" onClick={closeMenu}>Home</a>
-            <a href="#company" onClick={closeMenu}>Company</a>
-            <a href="#products" onClick={closeMenu}>Products</a>
-            <a href="#offers" onClick={closeMenu}>Oil Offers</a>
-            <a href="#services" onClick={closeMenu}>Services</a>
-            <a href="#contact" onClick={closeMenu}>Contact</a>
+            <a href="#about" onClick={closeMenu}>About Red Zorix</a>
+            <a href="#products-offers" onClick={closeMenu}>
+              Products & Offers
+            </a>
+            <a href="#news" onClick={closeMenu}>
+              News & Analysis
+            </a>
+            <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
+              Oil Academy
+            </a>
+            <a href={OILDEXT_URL} target="_blank" rel="noreferrer">
+              OILDEXT
+            </a>
           </nav>
 
         </div>
       </header>
 
       <main>
+
+        {/* HOME */}
 
         <section className="rz-hero" id="home">
           <div className="rz-container rz-hero-grid">
@@ -179,7 +444,7 @@ function App() {
               </p>
 
               <div className="rz-actions">
-                <a className="rz-btn rz-btn-gold" href="#offers">
+                <a className="rz-btn rz-btn-gold" href="#products-offers">
                   Explore Oil Offers <ArrowRight size={16} />
                 </a>
 
@@ -226,14 +491,14 @@ function App() {
           </div>
         </section>
 
-        <section className="rz-section rz-section-white" id="company">
+        {/* ABOUT RED ZORIX */}
+
+        <section className="rz-section rz-section-white" id="about">
           <div className="rz-container">
 
             <div className="rz-section-head">
               <div className="rz-kicker">About Red Zorix</div>
-
               <h2>Professional Oil Trading Coordination</h2>
-
               <p>
                 Commercial decisions should be based on evidence,
                 realistic procedures and risk awareness—not unsupported promises.
@@ -262,7 +527,6 @@ function App() {
                 <h3>Our Working Principles</h3>
 
                 <div className="rz-check-list">
-
                   <div className="rz-check">
                     <CheckCircle2 size={17} />
                     Evidence before claims and commitments.
@@ -282,7 +546,6 @@ function App() {
                     <CheckCircle2 size={17} />
                     Transparent communication and documented responsibilities.
                   </div>
-
                 </div>
               </div>
 
@@ -290,64 +553,85 @@ function App() {
           </div>
         </section>
 
-        <section className="rz-section" id="products">
+        {/* PRODUCTS AND LIVE OFFERS */}
+
+        <section className="rz-section" id="products-offers">
           <div className="rz-container">
 
             <div className="rz-section-head">
-              <div className="rz-kicker">Products</div>
-
-              <h2>Crude Oil & Refined Petroleum Products</h2>
-
+              <div className="rz-kicker">Products & Commercial Exchange</div>
+              <h2>Oil Products & Live Commercial Offers</h2>
               <p>
-                Commercial enquiries may cover the following product categories,
-                subject to specification, origin, availability and agreed terms.
+                Select a product to view relevant buying and selling offers.
+                Product availability and transaction terms remain subject to verification.
               </p>
             </div>
 
             <div className="rz-products">
-              {products.filter((item) => item !== 'Other').map((product) => (
-                <div className="rz-product" key={product}>
+              {products.filter(item => item !== 'Other').map(product => (
+                <button
+                  className="rz-product"
+                  key={product}
+                  type="button"
+                  onClick={() => selectProduct(product)}
+                  style={{
+                    cursor: 'pointer',
+                    border: selectedProduct === product
+                      ? '2px solid #c49a45'
+                      : undefined,
+                    background: selectedProduct === product
+                      ? '#f8f3e8'
+                      : undefined
+                  }}
+                >
                   <Droplets size={18} />
                   {product}
-                </div>
+                </button>
               ))}
             </div>
 
-          </div>
-        </section>
-
-        <section className="rz-section rz-section-white" id="offers">
-          <div className="rz-container">
-
-            <div className="rz-section-head">
-              <div className="rz-kicker">Commercial Exchange</div>
-              <h2>Latest Oil Buying & Selling Offers</h2>
-              <p>
-                Review submitted commercial interests or publish a buyer,
-                seller or broker offer using the form below.
-              </p>
-            </div>
-
-            <div className="rz-offers-wrap">
+            <div className="rz-offers-wrap" id="published-offers">
 
               <div className="rz-offers-top">
-                <h3>Published Offers</h3>
+                <div>
+                  <h3>Published Offers</h3>
+                  <p style={{ margin: '5px 0 0', color: '#64748b' }}>
+                    {selectedProduct === 'All'
+                      ? 'All products'
+                      : `Filtered product: ${selectedProduct}`}
+                  </p>
+                </div>
 
-                <button
-                  className="rz-btn rz-btn-outline"
-                  style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                  onClick={loadOffers}
-                  type="button"
-                >
-                  <RefreshCw size={14} /> Refresh
-                </button>
+                <div style={{
+                  display: 'flex',
+                  gap: 8,
+                  flexWrap: 'wrap'
+                }}>
+                  <button
+                    className="rz-btn rz-btn-outline"
+                    type="button"
+                    style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                    onClick={() => setSelectedProduct('All')}
+                  >
+                    <Filter size={14} /> All Products
+                  </button>
+
+                  <button
+                    className="rz-btn rz-btn-outline"
+                    type="button"
+                    style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                    onClick={loadOffers}
+                  >
+                    <RefreshCw size={14} /> Refresh
+                  </button>
+                </div>
               </div>
 
               {loadingOffers ? (
                 <div className="rz-loading">Loading offers...</div>
-              ) : offers.length === 0 ? (
+              ) : filteredOffers.length === 0 ? (
                 <div className="rz-empty">
-                  No published offers are currently available.
+                  No published offers are currently available for this selection.
                 </div>
               ) : (
                 <div className="rz-table-scroll">
@@ -359,35 +643,21 @@ function App() {
                         <th>Quantity</th>
                         <th>Price</th>
                         <th>Delivery Location</th>
-                        <th>Procedure</th>
                       </tr>
                     </thead>
 
                     <tbody>
-                      {offers.map((offer, index) => (
-                        <tr key={offer.id || index}>
+                      {filteredOffers.map((item, index) => (
+                        <tr key={item.id || index}>
                           <td>
                             <span className="rz-role">
-                              {offer.role}
+                              {item.role}
                             </span>
                           </td>
-
-                          <td>{offer.product_name}</td>
-                          <td>{offer.quantity}</td>
-                          <td>{offer.price || 'On request'}</td>
-                          <td>{offer.delivery_location}</td>
-
-                          <td>
-                            {offer.procedure_url ? (
-                              <a
-                                href={offer.procedure_url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                View <FileText size={13} />
-                              </a>
-                            ) : '—'}
-                          </td>
+                          <td>{item.product_name}</td>
+                          <td>{item.quantity}</td>
+                          <td>{item.price || 'On request'}</td>
+                          <td>{item.delivery_location}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -397,164 +667,460 @@ function App() {
 
             </div>
 
-            <div style={{ height: 24 }} />
+            <div style={{ height: 28 }} />
 
-            <div className="rz-panel">
-              <h3>Submit a Commercial Offer</h3>
+            {/* ACCOUNT AREA */}
+
+            <div className="rz-panel" id="member-account">
+              <h3>RED ZORIX Member Account</h3>
 
               <p>
-                Complete the fields below. Do not submit confidential
-                banking details, passport copies or sensitive personal
-                documents through this public form.
+                Register once to receive your permanent User ID.
+                Use your User ID and password for future access and offer submissions.
               </p>
 
-              <form onSubmit={submitOffer}>
-                <div className="rz-form-grid">
+              {checkingSession ? (
+                <div className="rz-loading">Checking account session...</div>
+              ) : user ? (
 
-                  <div className="rz-field">
-                    <label htmlFor="role">I am a *</label>
+                <div>
+                  <div style={{
+                    padding: 18,
+                    background: '#f4f7fa',
+                    borderRadius: 8,
+                    marginBottom: 20
+                  }}>
+                    <h3>Welcome, {user.full_name}</h3>
 
-                    <select
-                      id="role"
-                      name="role"
-                      value={form.role}
-                      onChange={updateField}
-                      required
-                    >
-                      <option value="Buyer">Buyer</option>
-                      <option value="Seller">Seller</option>
-                      <option value="Broker">Broker / Intermediary</option>
-                    </select>
-                  </div>
+                    <p>
+                      <strong>Your User ID:</strong> {user.user_id}
+                    </p>
 
-                  <div className="rz-field">
-                    <label htmlFor="product_name">Product *</label>
+                    <p>
+                      <strong>Account Role:</strong> {user.role}
+                    </p>
 
-                    <select
-                      id="product_name"
-                      name="product_name"
-                      value={form.product_name}
-                      onChange={updateField}
-                      required
-                    >
-                      {products.map((product) => (
-                        <option key={product} value={product}>
-                          {product}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                    <p>
+                      <strong>Company:</strong> {user.company || 'Not provided'}
+                    </p>
 
-                  <div className="rz-field">
-                    <label htmlFor="quantity">Quantity / Volume *</label>
+                    <p style={{ color: '#64748b', fontSize: 13 }}>
+                      Your account details are private and are not displayed
+                      in the public offers table.
+                    </p>
 
-                    <input
-                      id="quantity"
-                      name="quantity"
-                      value={form.quantity}
-                      onChange={updateField}
-                      placeholder="e.g. 50,000 MT per month"
-                      required
-                    />
-                  </div>
-
-                  <div className="rz-field">
-                    <label htmlFor="price">Price / Pricing Terms</label>
-
-                    <input
-                      id="price"
-                      name="price"
-                      value={form.price}
-                      onChange={updateField}
-                      placeholder="e.g. Platts + premium / On request"
-                    />
-                  </div>
-
-                  <div className="rz-field">
-                    <label htmlFor="delivery_location">
-                      Delivery Location *
-                    </label>
-
-                    <input
-                      id="delivery_location"
-                      name="delivery_location"
-                      value={form.delivery_location}
-                      onChange={updateField}
-                      placeholder="Port, country or delivery basis"
-                      required
-                    />
-                  </div>
-
-                  <div className="rz-field">
-                    <label htmlFor="submitter_email">Business Email</label>
-
-                    <input
-                      id="submitter_email"
-                      name="submitter_email"
-                      type="email"
-                      value={form.submitter_email}
-                      onChange={updateField}
-                      placeholder="name@company.com"
-                    />
-                  </div>
-
-                  <div className="rz-field rz-field-full">
-                    <label htmlFor="procedure_url">
-                      Procedure / Supporting Document Link
-                    </label>
-
-                    <input
-                      id="procedure_url"
-                      name="procedure_url"
-                      type="url"
-                      value={form.procedure_url}
-                      onChange={updateField}
-                      placeholder="https://..."
-                    />
-                  </div>
-
-                  <div className="rz-field rz-field-full">
-                    <label className="rz-terms">
-                      <input
-                        type="checkbox"
-                        name="terms_accepted"
-                        checked={form.terms_accepted}
-                        onChange={updateField}
-                      />
-
-                      <span>
-                        I confirm that the information submitted is accurate
-                        to the best of my knowledge and I accept the disclaimer below.
-                      </span>
-                    </label>
-                  </div>
-
-                  <div className="rz-field rz-field-full">
                     <button
-                      className="rz-btn rz-btn-gold rz-submit"
-                      type="submit"
-                      disabled={loadingSubmit}
+                      className="rz-btn rz-btn-outline"
+                      type="button"
+                      onClick={logoutUser}
                     >
-                      {loadingSubmit
-                        ? 'Submitting...'
-                        : <>Submit Offer <Send size={15} /></>}
+                      <LogOut size={15} /> Log Out
                     </button>
                   </div>
 
+                  <h3>My Submitted Offers</h3>
+
+                  {loadingMyOffers ? (
+                    <div className="rz-loading">Loading your offers...</div>
+                  ) : myOffers.length === 0 ? (
+                    <div className="rz-empty">
+                      You have not submitted any offers yet.
+                    </div>
+                  ) : (
+                    <div className="rz-table-scroll">
+                      <table className="rz-table">
+                        <thead>
+                          <tr>
+                            <th>Type</th>
+                            <th>Product</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Location</th>
+                            <th>Attachment</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {myOffers.map((item, index) => (
+                            <tr key={item.id || index}>
+                              <td>{item.role}</td>
+                              <td>{item.product_name}</td>
+                              <td>{item.quantity}</td>
+                              <td>{item.price || 'On request'}</td>
+                              <td>{item.delivery_location}</td>
+                              <td>
+                                {item.has_attachment ? 'Received privately' : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
 
-                {message && (
-                  <div
-                    className={`rz-message ${
-                      message.type === 'success' ? 'rz-success' : 'rz-error'
-                    }`}
-                    role="status"
-                  >
-                    {message.text}
-                  </div>
-                )}
+              ) : (
 
-              </form>
+                <div>
+                  <div style={{
+                    display: 'flex',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                    marginBottom: 20
+                  }}>
+                    <button
+                      type="button"
+                      className="rz-btn rz-btn-outline"
+                      onClick={() => {
+                        setAuthMode('login')
+                        setAuthMessage(null)
+                      }}
+                    >
+                      <LogIn size={15} /> Login
+                    </button>
+
+                    <button
+                      type="button"
+                      className="rz-btn rz-btn-gold"
+                      onClick={() => {
+                        setAuthMode('register')
+                        setAuthMessage(null)
+                      }}
+                    >
+                      <UserPlus size={15} /> Register
+                    </button>
+                  </div>
+
+                  {authMode === 'login' ? (
+
+                    <form onSubmit={loginUser}>
+                      <h3>Member Login</h3>
+
+                      <div className="rz-form-grid">
+                        <div className="rz-field">
+                          <label htmlFor="login_user_id">User ID *</label>
+                          <input
+                            id="login_user_id"
+                            name="user_id"
+                            value={login.user_id}
+                            onChange={updateLogin}
+                            placeholder="Example: A1234"
+                            required
+                          />
+                        </div>
+
+                        <div className="rz-field">
+                          <label htmlFor="login_password">Password *</label>
+                          <input
+                            id="login_password"
+                            name="password"
+                            type="password"
+                            value={login.password}
+                            onChange={updateLogin}
+                            autoComplete="current-password"
+                            required
+                          />
+                        </div>
+
+                        <div className="rz-field rz-field-full">
+                          <button
+                            className="rz-btn rz-btn-gold"
+                            type="submit"
+                          >
+                            <LogIn size={15} /> Login to Account
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+
+                  ) : (
+
+                    <form onSubmit={registerUser}>
+                      <h3>One-Time Registration</h3>
+
+                      <div className="rz-form-grid">
+
+                        <div className="rz-field">
+                          <label htmlFor="reg_full_name">Full Name *</label>
+                          <input
+                            id="reg_full_name"
+                            name="full_name"
+                            value={registration.full_name}
+                            onChange={updateRegistration}
+                            autoComplete="name"
+                            required
+                          />
+                        </div>
+
+                        <div className="rz-field">
+                          <label htmlFor="reg_company">Company</label>
+                          <input
+                            id="reg_company"
+                            name="company"
+                            value={registration.company}
+                            onChange={updateRegistration}
+                            autoComplete="organization"
+                          />
+                        </div>
+
+                        <div className="rz-field">
+                          <label htmlFor="reg_role">Account Role *</label>
+                          <select
+                            id="reg_role"
+                            name="role"
+                            value={registration.role}
+                            onChange={updateRegistration}
+                            required
+                          >
+                            <option value="Buyer">Buyer</option>
+                            <option value="Seller">Seller</option>
+                            <option value="Broker">Broker</option>
+                          </select>
+                        </div>
+
+                        <div className="rz-field">
+                          <label htmlFor="reg_country">Country *</label>
+                          <input
+                            id="reg_country"
+                            name="country"
+                            value={registration.country}
+                            onChange={updateRegistration}
+                            autoComplete="country-name"
+                            required
+                          />
+                        </div>
+
+                        <div className="rz-field">
+                          <label htmlFor="reg_email">Business Email *</label>
+                          <input
+                            id="reg_email"
+                            name="email"
+                            type="email"
+                            value={registration.email}
+                            onChange={updateRegistration}
+                            autoComplete="email"
+                            required
+                          />
+                        </div>
+
+                        <div className="rz-field">
+                          <label htmlFor="reg_whatsapp">WhatsApp *</label>
+                          <input
+                            id="reg_whatsapp"
+                            name="whatsapp"
+                            type="tel"
+                            value={registration.whatsapp}
+                            onChange={updateRegistration}
+                            placeholder="+971..."
+                            required
+                          />
+                        </div>
+
+                        <div className="rz-field rz-field-full">
+                          <label htmlFor="reg_password">
+                            Create Password * (minimum 12 characters)
+                          </label>
+                          <input
+                            id="reg_password"
+                            name="password"
+                            type="password"
+                            value={registration.password}
+                            onChange={updateRegistration}
+                            autoComplete="new-password"
+                            minLength={12}
+                            maxLength={128}
+                            required
+                          />
+                        </div>
+
+                        <div className="rz-field rz-field-full">
+                          <button
+                            className="rz-btn rz-btn-gold"
+                            type="submit"
+                          >
+                            <UserPlus size={15} /> Create Member Account
+                          </button>
+                        </div>
+
+                      </div>
+                    </form>
+                  )}
+
+                  {authMessage && (
+                    <div
+                      className={`rz-message ${
+                        authMessage.type === 'success'
+                          ? 'rz-success'
+                          : 'rz-error'
+                      }`}
+                      role="status"
+                    >
+                      {authMessage.text}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div style={{ height: 24 }} />
+
+            {/* SUBMIT OFFER */}
+
+            <div className="rz-panel" id="submit-offer">
+              <h3>Submit a Commercial Offer</h3>
+
+              {!user ? (
+                <div className="rz-empty">
+                  Please register or log in to submit a commercial offer.
+                </div>
+              ) : (
+                <>
+                  <p>
+                    Your account role and offer type are separate.
+                    You may submit multiple offers using your account.
+                  </p>
+
+                  <form onSubmit={submitOffer}>
+                    <div className="rz-form-grid">
+
+                      <div className="rz-field">
+                        <label htmlFor="offer_type">Offer Type *</label>
+                        <select
+                          id="offer_type"
+                          name="offer_type"
+                          value={offer.offer_type}
+                          onChange={updateOffer}
+                          required
+                        >
+                          <option value="Seller Offer">Seller Offer</option>
+                          <option value="Buyer Request">Buyer Request</option>
+                        </select>
+                      </div>
+
+                      <div className="rz-field">
+                        <label htmlFor="offer_product">Product *</label>
+                        <select
+                          id="offer_product"
+                          name="product_name"
+                          value={offer.product_name}
+                          onChange={updateOffer}
+                          required
+                        >
+                          {products.map(product => (
+                            <option key={product} value={product}>
+                              {product}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="rz-field">
+                        <label htmlFor="offer_quantity">
+                          Quantity / Volume *
+                        </label>
+                        <input
+                          id="offer_quantity"
+                          name="quantity"
+                          value={offer.quantity}
+                          onChange={updateOffer}
+                          placeholder="e.g. 50,000 MT per month"
+                          required
+                        />
+                      </div>
+
+                      <div className="rz-field">
+                        <label htmlFor="offer_price">
+                          Price / Pricing Terms
+                        </label>
+                        <input
+                          id="offer_price"
+                          name="price"
+                          value={offer.price}
+                          onChange={updateOffer}
+                          placeholder="e.g. Platts + premium / On request"
+                        />
+                      </div>
+
+                      <div className="rz-field rz-field-full">
+                        <label htmlFor="offer_location">
+                          Delivery Location *
+                        </label>
+                        <input
+                          id="offer_location"
+                          name="delivery_location"
+                          value={offer.delivery_location}
+                          onChange={updateOffer}
+                          placeholder="Port, country or delivery basis"
+                          required
+                        />
+                      </div>
+
+                      <div className="rz-field rz-field-full">
+                        <label htmlFor="attachment">
+                          Supporting Document (Optional)
+                        </label>
+                        <input
+                          id="attachment"
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                          onChange={event => {
+                            setAttachment(
+                              event.target.files?.[0] || null
+                            )
+                          }}
+                        />
+                        <small>
+                          Accepted formats: PDF, JPG, JPEG, PNG and WEBP.
+                          Maximum size: 10 MB. Files are private and are not
+                          displayed in public offers.
+                        </small>
+                      </div>
+
+                      <div className="rz-field rz-field-full">
+                        <label className="rz-terms">
+                          <input
+                            type="checkbox"
+                            name="terms_accepted"
+                            checked={offer.terms_accepted}
+                            onChange={updateOffer}
+                            required
+                          />
+                          <span>
+                            I confirm that the information submitted is
+                            accurate to the best of my knowledge and I accept
+                            the disclaimer below.
+                          </span>
+                        </label>
+                      </div>
+
+                      <div className="rz-field rz-field-full">
+                        <button
+                          className="rz-btn rz-btn-gold rz-submit"
+                          type="submit"
+                          disabled={loadingSubmit}
+                        >
+                          {loadingSubmit
+                            ? 'Submitting...'
+                            : <>Submit Offer <Send size={15} /></>}
+                        </button>
+                      </div>
+
+                    </div>
+
+                    {offerMessage && (
+                      <div
+                        className={`rz-message ${
+                          offerMessage.type === 'success'
+                            ? 'rz-success'
+                            : 'rz-error'
+                        }`}
+                        role="status"
+                      >
+                        {offerMessage.text}
+                      </div>
+                    )}
+                  </form>
+                </>
+              )}
             </div>
 
             <div style={{ height: 18 }} />
@@ -573,6 +1139,46 @@ function App() {
 
           </div>
         </section>
+
+        {/* NEWS AND ANALYSIS */}
+
+        <section className="rz-section rz-section-white" id="news">
+          <div className="rz-container">
+
+            <div className="rz-section-head">
+              <div className="rz-kicker">Oil Market Intelligence</div>
+              <h2>Oil Market News & Analysis</h2>
+              <p>
+                Market developments, oil industry information and
+                commercial analysis for international oil market participants.
+              </p>
+            </div>
+
+            <div className="rz-panel">
+              <h3>Market News & Commercial Analysis</h3>
+
+              <p>
+                This section is reserved for oil market news, market
+                developments, supply and demand information, price-related
+                developments and independent commercial analysis.
+              </p>
+
+              <p>
+                News reports and Red Zorix analysis will be presented
+                separately so that sourced information is not confused
+                with our own commercial assessment.
+              </p>
+
+              <p>
+                Market analysis is informational and does not constitute
+                a guaranteed price forecast or investment recommendation.
+              </p>
+            </div>
+
+          </div>
+        </section>
+
+        {/* SERVICES */}
 
         <section className="rz-section" id="services">
           <div className="rz-container">
@@ -639,7 +1245,66 @@ function App() {
           </div>
         </section>
 
-        <section className="rz-section rz-section-white" id="contact">
+        {/* PARTNER PLATFORMS */}
+
+        <section className="rz-section rz-section-white" id="platforms">
+          <div className="rz-container">
+
+            <div className="rz-section-head">
+              <div className="rz-kicker">Our Platforms</div>
+              <h2>RED ZORIX Digital Platforms</h2>
+              <p>
+                Dedicated platforms for oil trading education and
+                international oil market connections.
+              </p>
+            </div>
+
+            <div className="rz-services-grid">
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <FileText size={25} />
+                </div>
+                <h3>RED ZORIX OIL ACADEMY</h3>
+                <p>
+                  Practical international oil and energy trading education.
+                </p>
+                <a
+                  className="rz-btn rz-btn-gold"
+                  href={ACADEMY_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Visit Oil Academy <ArrowRight size={15} />
+                </a>
+              </div>
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Globe2 size={25} />
+                </div>
+                <h3>OILDEXT</h3>
+                <p>
+                  A dedicated platform for oil market buyers,
+                  sellers and intermediaries.
+                </p>
+                <a
+                  className="rz-btn rz-btn-gold"
+                  href={OILDEXT_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Visit OILDEXT <ArrowRight size={15} />
+                </a>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        {/* CONTACT */}
+
+        <section className="rz-section" id="contact">
           <div className="rz-container">
 
             <div className="rz-section-head">
@@ -660,7 +1325,10 @@ function App() {
                   <Building2 size={20} />
                   <div>
                     <strong>Business Location</strong>
-                    <span>Dubai, United Arab Emirates</span>
+                    <span>
+                      Ontario Tower, Business Bay, Dubai,
+                      United Arab Emirates
+                    </span>
                   </div>
                 </div>
 
@@ -668,7 +1336,11 @@ function App() {
                   <Globe2 size={20} />
                   <div>
                     <strong>Website</strong>
-                    <a href="https://redzorix.com" target="_blank" rel="noreferrer">
+                    <a
+                      href="https://redzorix.com"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       www.redzorix.com
                     </a>
                   </div>
@@ -687,8 +1359,17 @@ function App() {
                 <div className="rz-contact-item">
                   <Phone size={20} />
                   <div>
-                    <strong>WhatsApp</strong>
-                    <span>Contact us by email for business enquiries.</span>
+                    <strong>Office</strong>
+                    <span>+971 4 321 9598</span>
+                  </div>
+                </div>
+
+                <div className="rz-contact-item">
+                  <Phone size={20} />
+                  <div>
+                    <strong>Mobile / WhatsApp</strong>
+                    <span>+971 58 526 9898</span>
+                    <span>+971 58 527 9898</span>
                   </div>
                 </div>
               </div>
@@ -731,10 +1412,15 @@ function App() {
 
           <div className="rz-footer-links">
             <a href="#home">Home</a>
-            <a href="#company">Company</a>
-            <a href="#products">Products</a>
-            <a href="#offers">Oil Offers</a>
-            <a href="#services">Services</a>
+            <a href="#about">About Red Zorix</a>
+            <a href="#products-offers">Products & Offers</a>
+            <a href="#news">News & Analysis</a>
+            <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
+              Oil Academy
+            </a>
+            <a href={OILDEXT_URL} target="_blank" rel="noreferrer">
+              OILDEXT
+            </a>
             <a href="#contact">Contact</a>
           </div>
 
@@ -743,7 +1429,11 @@ function App() {
               © {new Date().getFullYear()} RED ZORIX OIL TRADING LLC.
               All rights reserved.
             </span>
-            <a href="https://redzorix.com" target="_blank" rel="noreferrer">
+            <a
+              href="https://redzorix.com"
+              target="_blank"
+              rel="noreferrer"
+            >
               redzorix.com
             </a>
           </div>
