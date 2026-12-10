@@ -57,10 +57,10 @@ const productButtons = [
   'Other Products'
 ]
 
+
 const standardProducts = products.filter(
   product => product !== 'Other Products'
 )
-
 
 const initialRegistration = {
   full_name: '',
@@ -77,11 +77,14 @@ const initialLogin = {
   password: ''
 }
 
-const [registration, setRegistration] = useState(initialRegistration)
-const [login, setLogin] = useState(initialLogin)
-const [offer, setOffer] = useState(initialOffer)
-const [customProduct, setCustomProduct] = useState('')
-const [attachment, setAttachment] = useState(null)
+const initialOffer = {
+  offer_type: 'Seller Offer',
+  product_name: products[0],
+  quantity: '',
+  price: '',
+  delivery_location: '',
+  terms_accepted: false
+}
 
 function App() {
   const [offers, setOffers] = useState([])
@@ -95,6 +98,7 @@ function App() {
   const [registration, setRegistration] = useState(initialRegistration)
   const [login, setLogin] = useState(initialLogin)
   const [offer, setOffer] = useState(initialOffer)
+  const [customProduct, setCustomProduct] = useState('')
   const [attachment, setAttachment] = useState(null)
 
   const [authMessage, setAuthMessage] = useState(null)
@@ -118,6 +122,7 @@ function App() {
       if (!response.ok) {
         throw new Error('Could not load offers.')
       }
+
 
       const data = await response.json()
       setOffers(Array.isArray(data) ? data : [])
