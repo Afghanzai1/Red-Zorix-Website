@@ -402,8 +402,14 @@ setAttachment(null)
   }
 
   const filteredOffers = selectedProduct === 'All'
-    ? offers
-    : offers.filter(item => item.product_name === selectedProduct)
+  ? offers
+  : selectedProduct === 'LPG / LNG'
+    ? offers.filter(item =>
+        item.product_name === 'LPG' || item.product_name === 'LNG'
+      )
+    : selectedProduct === 'Other Products'
+      ? offers.filter(item => !standardProducts.includes(item.product_name))
+      : offers.filter(item => item.product_name === selectedProduct)
 
   const selectProduct = (product) => {
     setSelectedProduct(product)
