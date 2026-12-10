@@ -1,3 +1,4 @@
+
 const SESSION_COOKIE = "rz_session";
 const SESSION_HOURS = 8;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -36,7 +37,6 @@ const FILE_TYPES = {
   }
 };
 
-
 function json(data, status = 200, extraHeaders = {}) {
   const headers = new Headers({
     "Content-Type": "application/json; charset=utf-8",
@@ -53,6 +53,26 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
+// Technical logging without recording request bodies or user records.
+function logWorkerError(event, error, request = null) {
+  const rawMessage = error instanceof Error
+    ? error.message
+    : String(error || "Unknown error");
+
+  const safeMessage = rawMessage
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, "[redacted-number]")
+    .slice(0, 500);
+
+  console.error("[RED_ZORIX_WORKER_ERROR]", JSON.stringify({
+    event,
+    method: request?.method || null,
+    path: request ? new URL(request.url).pathname : null,
+    ray_id: request?.headers?.get("cf-ray") || null,
+    error_name: error instanceof Error ? error.name : "UnknownError",
+    error_message: safeMessage
+  }));
+}
 
 function randomBytes(length) {
   const bytes = new Uint8Array(length);
@@ -62,7 +82,9 @@ function randomBytes(length) {
 
 function toBase64(bytes) {
   let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
   return btoa(binary);
 }
 
@@ -205,7 +227,9 @@ async function generateUserCode(role, env) {
 
   const prefix = prefixes[role];
 
-  if (!prefix) throw new Error("Invalid account role");
+  if (!prefix) {
+    throw new Error("Invalid account role");
+  }
 
   for (let attempt = 0; attempt < 100; attempt++) {
     const number = crypto.getRandomValues(
@@ -225,76 +249,109 @@ async function generateUserCode(role, env) {
 }
 
 async function register(request, env) {
-  const data = await request.json();
-
-  const fullName = normalizeText(data.full_name, 150);
-  const company = normalizeText(data.company, 150);
-  const role = normalizeText(data.role, 20);
-  const country = normalizeText(data.country, 100);
-  const email = normalizeText(data.email, 254).toLowerCase();
-  const whatsapp = normalizeText(data.whatsapp, 40);
-  const password = String(data.password || "");
-
-  if (
-    !fullName ||
-    !ALLOWED_ROLES.includes(role) ||
-    !country ||
-    !email ||
-    !whatsapp ||
-    password.length < 12 ||
-    password.length > 128
-  ) {
-    return json({
-      error: "Complete all required fields. Password must contain at least 12 characters."
-    }, 400);
-  }
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return json({ error: "Enter a valid business email." }, 400);
-  }
-
-  const existing = await env.DB.prepare(`
-    SELECT id FROM users WHERE email = ? LIMIT 1
-  `).bind(email).first();
-
-  if (existing) {
-    return json({ error: "This email is already registered." }, 409);
-  }
-
-  const userCode = await generateUserCode(role, env);
-  const salt = randomBytes(16);
-  const passwordHash = await hashPassword(password, salt);
-
   try {
-    const result = await env.DB.prepare(`
-      INSERT INTO users (
-        user_code,
-        full_name,
+    const data = await request.json();
+
+    const fullName = normalizeText(data.full_name, 150);
+    const company = normalizeText(data.company, 150);
+    const role = normalizeText(data.role, 20);
+    const country = normalizeText(data.country, 100);
+    const email = normalizeText(data.email, 254).toLowerCase();
+    const whatsapp = normalizeText(data.whatsapp, 40);
+    const password = String(data.password || "");
+
+    if (
+      !fullName ||
+      !ALLOWED_ROLES.includes(role) ||
+      !country ||
+      !email ||
+      !whatsapp ||
+      password.length < 12 ||
+      password.length > 128
+    ) {
+      return json({
+        error: "Complete all required fields. Password must contain at least 12 characters."
+      }, 400);
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({
+        error: "Enter a valid business email."
+      }, 400);
+    }
+
+    const existing = await env.DB.prepare(`
+      SELECT id FROM users WHERE email = ? LIMIT 1
+    `).bind(email).first();
+
+    if (existing) {
+      return json({
+        error: "This email is already registered."
+      }, 409);
+    }
+
+    const userCode = await generateUserCode(role, env);
+    const salt = randomBytes(16);
+    const passwordHash = await hashPassword(password, salt);
+
+    let userId;
+
+    try {
+      const result = await env.DB.prepare(`
+        INSERT INTO users (
+          user_code,
+          full_name,
+          company,
+          account_role,
+          country,
+          email,
+          whatsapp,
+          password_hash,
+          password_salt
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        userCode,
+        fullName,
         company,
-        account_role,
+        role,
         country,
         email,
         whatsapp,
-        password_hash,
-        password_salt
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(
-      userCode,
-      fullName,
-      company,
-      role,
-      country,
-      email,
-      whatsapp,
-      passwordHash,
-      toBase64(salt)
-    ).run();
+        passwordHash,
+        toBase64(salt)
+      ).run();
 
-    const token = await createSession(
-      result.meta.last_row_id,
-      env
-    );
+      userId = result.meta.last_row_id;
+
+    } catch (error) {
+      logWorkerError(
+        "registration_user_insert_failed",
+        error,
+        request
+      );
+
+      return json({
+        error: "Registration could not be completed. Please try again."
+      }, 500);
+    }
+
+    let token;
+
+    try {
+      token = await createSession(userId, env);
+
+    } catch (error) {
+      logWorkerError(
+        "registration_session_creation_failed",
+        error,
+        request
+      );
+
+      return json({
+        error: "Your account was created, but login could not be completed. Please try logging in."
+      }, 500);
+    }
 
     return json({
       success: true,
@@ -308,8 +365,14 @@ async function register(request, env) {
     });
 
   } catch (error) {
+    logWorkerError(
+      "registration_request_failed",
+      error,
+      request
+    );
+
     return json({
-      error: "Registration could not be completed. Please try again."
+      error: "An unexpected server error occurred."
     }, 500);
   }
 }
@@ -321,7 +384,9 @@ async function login(request, env) {
   const password = String(data.password || "");
 
   if (!userCode || !password || password.length > 128) {
-    return json({ error: "Enter your User ID and password." }, 400);
+    return json({
+      error: "Enter your User ID and password."
+    }, 400);
   }
 
   const user = await env.DB.prepare(`
@@ -332,14 +397,18 @@ async function login(request, env) {
   `).bind(userCode).first();
 
   if (!user) {
-    return json({ error: "Invalid User ID or password." }, 401);
+    return json({
+      error: "Invalid User ID or password."
+    }, 401);
   }
 
   const salt = fromBase64(user.password_salt);
   const calculatedHash = await hashPassword(password, salt);
 
   if (!safeEqual(calculatedHash, user.password_hash)) {
-    return json({ error: "Invalid User ID or password." }, 401);
+    return json({
+      error: "Invalid User ID or password."
+    }, 401);
   }
 
   const token = await createSession(user.id, env);
@@ -380,7 +449,9 @@ async function logout(request, env) {
 function fileMatches(bytes, type) {
   const info = FILE_TYPES[type];
 
-  if (!info || bytes.length < info.prefix.length) return false;
+  if (!info || bytes.length < info.prefix.length) {
+    return false;
+  }
 
   for (let i = 0; i < info.prefix.length; i++) {
     if (bytes[i] !== info.prefix[i]) return false;
@@ -449,7 +520,9 @@ async function createOffer(request, env, user) {
   }
 
   if (file && typeof file.arrayBuffer !== "function") {
-    return json({ error: "Invalid attachment." }, 400);
+    return json({
+      error: "Invalid attachment."
+    }, 400);
   }
 
   let attachment = null;
@@ -457,7 +530,9 @@ async function createOffer(request, env, user) {
   try {
     attachment = await validateAttachment(file);
   } catch (error) {
-    return json({ error: error.message }, 400);
+    return json({
+      error: error.message
+    }, 400);
   }
 
   if (attachment && !env.PROCEDURES) {
@@ -530,6 +605,12 @@ async function createOffer(request, env, user) {
     }, 201);
 
   } catch (error) {
+    logWorkerError(
+      "offer_storage_or_database_failed",
+      error,
+      request
+    );
+
     if (objectKey && env.PROCEDURES) {
       await env.PROCEDURES.delete(objectKey).catch(() => {});
     }
@@ -566,197 +647,9 @@ async function getPublicOffers(env) {
     return json(results || []);
 
   } catch (error) {
-    return json({
-      error: "Unable to retrieve offers."
-    }, 500);
-  }
-}
-
-async function getMyOffers(env, user) {
-  const { results } = await env.DB.prepare(`
-    SELECT
-      id,
-      COALESCE(offer_type, role) AS role,
-      product_name,
-      quantity,
-      price,
-      delivery_location,
-      submitted_at,
-      CASE
-        WHEN procedure_key IS NULL THEN 0
-        ELSE 1
-      END AS has_attachment
-    FROM offers
-    WHERE user_id = ?
-    ORDER BY submitted_at DESC
-  `).bind(user.id).all();
-
-  return json(results || []);
-}
-
-async function getAdminAttachment(request, env, offerId) {
-  const configuredKey = env.ADMIN_API_KEY;
-  const suppliedKey = request.headers.get("X-Admin-Key");
-
-  if (
-    !configuredKey ||
-    !suppliedKey ||
-    !safeEqual(configuredKey, suppliedKey)
-  ) {
-    return json({ error: "Unauthorized." }, 401);
-  }
-
-  if (!env.PROCEDURES) {
-    return json({ error: "Private storage is not connected." }, 503);
-  }
-
-  const offer = await env.DB.prepare(`
-    SELECT procedure_key, procedure_filename
-    FROM offers
-    WHERE id = ?
-    LIMIT 1
-  `).bind(offerId).first();
-
-  if (!offer || !offer.procedure_key) {
-    return json({ error: "Attachment not found." }, 404);
-  }
-
-  const object = await env.PROCEDURES.get(offer.procedure_key);
-
-  if (!object) {
-    return json({ error: "Stored file not found." }, 404);
-  }
-
-  const headers = new Headers();
-
-  object.writeHttpMetadata(headers);
-
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("X-Content-Type-Options", "nosniff");
-  headers.set(
-    "Content-Disposition",
-    "attachment; filename=\"redzorix-offer-" + offerId + "\""
-  );
-
-  return new Response(object.body, {
-    headers
-  });
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
-
-    try {
-      if (path === "/api/health" && request.method === "GET") {
-        return json({
-          status: "ok",
-          database: "connected"
-        });
-      }
-
-      if (path === "/api/register" && request.method === "POST") {
-        return await register(request, env);
-      }
-
-      if (path === "/api/login" && request.method === "POST") {
-        return await login(request, env);
-      }
-
-      if (path === "/api/logout" && request.method === "POST") {
-        return await logout(request, env);
-      }
-
-      if (path === "/api/session" && request.method === "GET") {
-        const user = await getUser(request, env);
-
-        return json({
-          authenticated: Boolean(user),
-          user: user ? publicUser(user) : null
-        });
-      }
-
-      if (path === "/api/offers" && request.method === "GET") {
-        return await getPublicOffers(env);
-      }
-
-      if (path === "/api/offers" && request.method === "POST") {
-        const user = await getUser(request, env);
-
-        if (!user) {
-          return json({
-            error: "Please log in before submitting an offer."
-          }, 401);
-        }
-
-        return await createOffer(request, env, user);
-      }
-
-      if (path === "/api/my/offers" && request.method === "GET") {
-        const user = await getUser(request, env);
-
-        if (!user) {
-          return json({ error: "Authentication required." }, 401);
-        }
-
-        return await getMyOffers(env, user);
-      }
-
-      const adminMatch = path.match(
-        /^\/api\/admin\/offers\/([0-9]+)\/attachment$/
-      );
-
-      if (adminMatch && request.method === "GET") {
-        return await getAdminAttachment(
-          request,
-          env,
-          adminMatch[1]
-        );
-      }
-
-      return env.ASSETS.fetch(request);
-
-    } catch (error) {
-      return json({
-        error: "An unexpected server error occurred."
-      }, 500);
-    }
-  }
-};
-async function getPublicOffers(env) {
-  try {
-    const { results } = await env.DB.prepare(`
-      SELECT
-        id,
-        COALESCE(
-          offer_type,
-          CASE
-            WHEN role = 'Seller' THEN 'Seller Offer'
-            WHEN role = 'Buyer' THEN 'Buyer Request'
-            ELSE 'Buyer Request'
-          END
-        ) AS role,
-        product_name,
-        quantity,
-        price,
-        delivery_location,
-        submitted_at
-      FROM offers
-      WHERE status = 'published'
-      ORDER BY submitted_at DESC
-    `).all();
-
-    return json(results || []);
-
-  } catch (error) {
-    console.error(
-      "[RED_ZORIX_WORKER_ERROR]",
-      JSON.stringify({
-        event: "public_offers_database_failed",
-        error_name: error instanceof Error ? error.name : "UnknownError",
-        error_message: String(error?.message || error || "Unknown error").slice(0, 500)
-      })
+    logWorkerError(
+      "public_offers_database_failed",
+      error
     );
 
     return json({
@@ -796,11 +689,15 @@ async function getAdminAttachment(request, env, offerId) {
     !suppliedKey ||
     !safeEqual(configuredKey, suppliedKey)
   ) {
-    return json({ error: "Unauthorized." }, 401);
+    return json({
+      error: "Unauthorized."
+    }, 401);
   }
 
   if (!env.PROCEDURES) {
-    return json({ error: "Private storage is not connected." }, 503);
+    return json({
+      error: "Private storage is not connected."
+    }, 503);
   }
 
   const offer = await env.DB.prepare(`
@@ -811,13 +708,17 @@ async function getAdminAttachment(request, env, offerId) {
   `).bind(offerId).first();
 
   if (!offer || !offer.procedure_key) {
-    return json({ error: "Attachment not found." }, 404);
+    return json({
+      error: "Attachment not found."
+    }, 404);
   }
 
   const object = await env.PROCEDURES.get(offer.procedure_key);
 
   if (!object) {
-    return json({ error: "Stored file not found." }, 404);
+    return json({
+      error: "Stored file not found."
+    }, 404);
   }
 
   const headers = new Headers();
@@ -890,7 +791,9 @@ export default {
         const user = await getUser(request, env);
 
         if (!user) {
-          return json({ error: "Authentication required." }, 401);
+          return json({
+            error: "Authentication required."
+          }, 401);
         }
 
         return await getMyOffers(env, user);
