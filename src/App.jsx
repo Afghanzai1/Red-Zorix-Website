@@ -607,28 +607,28 @@ setAttachment(null)
               </p>
             </div>
 
-            <div className="rz-products">
-              {products.filter(item => item !== 'Other').map(product => (
-                <button
-                  className="rz-product"
-                  key={product}
-                  type="button"
-                  onClick={() => selectProduct(product)}
-                  style={{
-                    cursor: 'pointer',
-                    border: selectedProduct === product
-                      ? '2px solid #c49a45'
-                      : undefined,
-                    background: selectedProduct === product
-                      ? '#f8f3e8'
-                      : undefined
-                  }}
-                >
-                  <Droplets size={18} />
-                  {product}
-                </button>
-              ))}
-            </div>
+         <div className="rz-products">
+  {productButtons.map(product => (
+    <button
+      className="rz-product"
+      key={product}
+      type="button"
+      onClick={() => selectProduct(product)}
+      style={{
+        cursor: 'pointer',
+        border: selectedProduct === product
+          ? '2px solid #c49a45'
+          : undefined,
+        background: selectedProduct === product
+          ? '#f8f3e8'
+          : undefined
+      }}
+    >
+      <Droplets size={15} />
+      <span>{product}</span>
+    </button>
+  ))}
+</div>
 
             <div className="rz-offers-wrap" id="published-offers">
 
