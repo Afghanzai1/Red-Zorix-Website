@@ -266,7 +266,7 @@ async function register(request, env) {
       !country ||
       !email ||
       !whatsapp ||
-      password.length < 12 ||
+      password.length < 6 ||
       password.length > 128
     ) {
       return json({
