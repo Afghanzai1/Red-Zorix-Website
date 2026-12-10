@@ -77,14 +77,11 @@ const initialLogin = {
   password: ''
 }
 
-const initialOffer = {
-  offer_type: 'Buyer Request',
-  product_name: 'EN590 10 PPM',
-  quantity: '',
-  price: '',
-  delivery_location: '',
-  terms_accepted: false
-}
+const [registration, setRegistration] = useState(initialRegistration)
+const [login, setLogin] = useState(initialLogin)
+const [offer, setOffer] = useState(initialOffer)
+const [customProduct, setCustomProduct] = useState('')
+const [attachment, setAttachment] = useState(null)
 
 function App() {
   const [offers, setOffers] = useState([])
