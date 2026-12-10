@@ -37,14 +37,23 @@ const FILE_TYPES = {
   }
 };
 
-function json(data, status = 200) {
-  return Response.json(data, {
+
+function json(data, status = 200, extraHeaders = {}) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  });
+
+  for (const [key, value] of Object.entries(extraHeaders)) {
+    headers.set(key, value);
+  }
+
+  return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Cache-Control": "no-store"
-    }
+    headers
   });
 }
+
 
 function randomBytes(length) {
   const bytes = new Uint8Array(length);
