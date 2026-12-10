@@ -1037,9 +1037,27 @@ button {
     align-items: flex-start;
   }
 
-  .rz-product {
-    min-height: 95px;
-  }
+  .rz-products {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.rz-product {
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 2px;
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.rz-product svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
 
   .rz-disclaimer {
     padding: 18px;
