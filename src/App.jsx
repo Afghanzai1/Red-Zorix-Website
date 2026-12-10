@@ -27,15 +27,39 @@ const ACADEMY_URL = 'https://rzoilacademy.store'
 const OILDEXT_URL = 'https://oildext.site'
 
 const products = [
-  'Crude Oil',
-  'EN590 10 PPM',
-  'Diesel Gasoil',
+  'Light Crude Oil',
+  'Light Naphtha',
+  'EN590 - 10 PPM',
+  'D2 - 5000 PPM',
+  'Gasoline 92-96',
   'Jet A-1',
-  'LPG',
-  'Fuel Oil',
+  'Base Oil',
   'Granular Sulphur',
+  'Urea 46%',
   'Bitumen',
-  'Other'
+  'LPG',
+  'LNG',
+  'Other Products'
+]
+
+const productButtons = [
+  'Light Crude Oil',
+  'Light Naphtha',
+  'EN590 - 10 PPM',
+  'D2 - 5000 PPM',
+  'Gasoline 92-96',
+  'Jet A-1',
+  'Base Oil',
+  'Granular Sulphur',
+  'Urea 46%',
+  'Bitumen',
+  'LPG / LNG',
+  'Other Products'
+]
+
+const standardProducts = products.filter(
+  product => product !== 'Other Products'
+)
 ]
 
 const initialRegistration = {
