@@ -382,7 +382,8 @@ if (attachment) {
       })
 
       setOffer(initialOffer)
-      setAttachment(null)
+setCustomProduct('')
+setAttachment(null)
 
       const fileInput = document.getElementById('attachment')
       if (fileInput) fileInput.value = ''
