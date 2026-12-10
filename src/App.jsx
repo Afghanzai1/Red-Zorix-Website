@@ -60,7 +60,7 @@ const productButtons = [
 const standardProducts = products.filter(
   product => product !== 'Other Products'
 )
-]
+
 
 const initialRegistration = {
   full_name: '',
