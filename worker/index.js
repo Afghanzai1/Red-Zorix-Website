@@ -897,7 +897,7 @@ async function createPublicOffer(request, env) {
         expires_at,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
       ON CONFLICT (submission_key) DO NOTHING
     `).bind(
       submissionKey,
