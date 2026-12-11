@@ -578,6 +578,46 @@ button {
   color: #991b1b;
 }
 
+.rz-offer-details {
+  position: relative;
+}
+
+.rz-offer-details summary {
+  color: var(--navy);
+  cursor: pointer;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rz-offer-details dl {
+  width: min(320px, 80vw);
+  margin: 8px 0 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  white-space: normal;
+}
+
+.rz-offer-details dl > div {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 10px;
+  padding: 5px 0;
+}
+
+.rz-offer-details dt {
+  color: #64748b;
+  font-weight: 700;
+}
+
+.rz-offer-details dd {
+  margin: 0;
+  color: #26394d;
+  overflow-wrap: anywhere;
+}
+
 .rz-offer-pagination {
   display: flex;
   justify-content: space-between;

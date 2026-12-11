@@ -25,14 +25,17 @@ Official corporate website of RED ZORIX OIL TRADING LLC, Dubai, United Arab Emir
 
 ## Public Offers
 
-The public offer form submits to `POST /api/public-offers`. Published Offers
-loads from `GET /api/public-offers`, which reads only the separate
-`public_offers` D1 table. The legacy member form continues to use `/api/offers`
-and does not publish to this listing. Public submissions use an idempotency
-key, receive a permanent `RZ-` offer reference, and return 10 offers per page,
-newest first. Public responses exclude submitter contact and member-reference
-details. Offer expiry is processed by the Worker every five minutes; expired
-records remain in the database.
+The public offer form requests a server-generated idempotency key from
+`GET /api/public-offers/submission-key`, then submits to
+`POST /api/public-offers`. The Worker validates the offer, contact information,
+and optional member reference, and calculates issue and expiry dates.
+Published Offers loads from `GET /api/public-offers`, which reads only the
+separate `public_offers` D1 table and returns active published offers in pages
+of 10, newest first. The legacy member form continues to use `/api/offers` and
+does not publish to this listing. Public responses exclude submitter contact
+and member-reference details. Offer expiry is processed by the Worker every
+five minutes; expired records remain in the database but are not shown in the
+active Published Offers list.
 
 Apply the D1 migration to the local development database:
 

@@ -463,7 +463,7 @@ setAttachment(null)
     if (!publicOffer.terms_accepted) {
       setPublicOfferMessage({
         type: 'error',
-        text: 'Please accept the disclaimer before submitting.'
+        text: 'Please accept the Terms and Conditions before submitting.'
       })
       return
     }
@@ -480,13 +480,12 @@ setAttachment(null)
       return
     }
 
-    const hasReference = publicOffer.member_reference_no.trim().length > 0
     const hasContact = publicOffer.email.trim() || publicOffer.whatsapp.trim()
 
-    if (!hasReference && (!publicOffer.full_name.trim() || !hasContact)) {
+    if (!publicOffer.full_name.trim() || !hasContact) {
       setPublicOfferMessage({
         type: 'error',
-        text: 'Enter your name and either an email or WhatsApp number, or provide an existing Member Reference Number.'
+        text: 'Enter your full name and either a valid email address or WhatsApp number.'
       })
       return
     }
@@ -495,7 +494,23 @@ setAttachment(null)
 
     try {
       if (!publicSubmissionKey.current) {
-        publicSubmissionKey.current = crypto.randomUUID()
+        const keyResponse = await fetch(
+          `${API}/public-offers/submission-key`,
+          { cache: 'no-store', credentials: 'omit' }
+        )
+        const keyResult = await keyResponse.json().catch(() => ({}))
+
+        if (
+          !keyResponse.ok ||
+          typeof keyResult.submission_key !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(keyResult.submission_key)
+        ) {
+          throw new Error(
+            keyResult.error || 'Could not prepare a secure submission. Please try again.'
+          )
+        }
+
+        publicSubmissionKey.current = keyResult.submission_key
       }
 
       const response = await fetch(`${API}/public-offers`, {
@@ -520,7 +535,7 @@ setAttachment(null)
 
       setPublicOfferMessage({
         type: 'success',
-        text: `Offer ${result.offer_reference} has been published and is now available in Published Offers.`
+        text: `Submission successful. Offer ${result.offer_reference} is published. Issue date: ${new Date(result.issued_at).toLocaleDateString()}. Expiry date: ${new Date(result.expires_at).toLocaleDateString()}.`
       })
       publicSubmissionKey.current = null
       setPublicOffer(initialPublicOffer)
@@ -836,6 +851,7 @@ setAttachment(null)
                         <th>Issue Date</th>
                         <th>Expiry Date</th>
                         <th>Status</th>
+                        <th>Details</th>
                       </tr>
                     </thead>
 
@@ -858,6 +874,22 @@ setAttachment(null)
                             <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
                               {item.status}
                             </span>
+                          </td>
+                          <td>
+                            <details className="rz-offer-details">
+                              <summary>View Details</summary>
+                              <dl>
+                                <div><dt>Offer Reference</dt><dd>{item.offer_reference}</dd></div>
+                                <div><dt>Offer Type</dt><dd>{item.role}</dd></div>
+                                <div><dt>Product</dt><dd>{item.product_name}</dd></div>
+                                <div><dt>Quantity</dt><dd>{item.quantity}</dd></div>
+                                <div><dt>Price</dt><dd>{item.price || 'On request'}</dd></div>
+                                <div><dt>Delivery Location</dt><dd>{item.delivery_location}</dd></div>
+                                <div><dt>Issue Date</dt><dd>{new Date(item.issued_at).toLocaleDateString()}</dd></div>
+                                <div><dt>Expiry Date</dt><dd>{new Date(item.expires_at).toLocaleDateString()}</dd></div>
+                                <div><dt>Status</dt><dd>{item.status}</dd></div>
+                              </dl>
+                            </details>
                           </td>
                         </tr>
                       ))}
@@ -1012,7 +1044,7 @@ setAttachment(null)
                   </div>
 
                   <div className="rz-field">
-                    <label htmlFor="public_full_name">Full Name</label>
+                    <label htmlFor="public_full_name">Full Name *</label>
                     <input
                       id="public_full_name"
                       name="full_name"
@@ -1020,7 +1052,7 @@ setAttachment(null)
                       onChange={updatePublicOffer}
                       autoComplete="name"
                       maxLength={150}
-                      required={!publicOffer.member_reference_no.trim()}
+                      required
                     />
                   </div>
 
@@ -1074,8 +1106,9 @@ setAttachment(null)
                       maxLength={100}
                     />
                     <small>
-                      Enter a reference already issued to you, or provide
-                      your name and either an email or WhatsApp number.
+                      Enter a reference already issued to you if available.
+                      Your full name and either an email or WhatsApp number
+                      are still required.
                       Contact details and references are kept private and
                       are not shown in Published Offers.
                     </small>
@@ -1092,8 +1125,8 @@ setAttachment(null)
                       />
                       <span>
                         I confirm that the information submitted is accurate
-                        to the best of my knowledge and I accept the disclaimer
-                        below.
+                        to the best of my knowledge and accept the Terms and
+                        Conditions and Important Notice below.
                       </span>
                     </label>
                   </div>
@@ -1576,7 +1609,7 @@ setAttachment(null)
 
             <div style={{ height: 18 }} />
 
-            <div className="rz-disclaimer">
+            <div className="rz-disclaimer" id="public-offer-terms">
               <strong>Important Notice:</strong> Offers and information
               submitted by users are provided by the submitters. Publication
               on this website does not mean that RED ZORIX OIL TRADING LLC

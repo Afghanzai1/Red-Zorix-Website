@@ -704,9 +704,9 @@ async function createPublicOffer(request, env) {
     }, 400);
   }
 
-  if (!memberReferenceNo && (!fullName || (!email && !whatsapp))) {
+  if (!fullName || (!email && !whatsapp)) {
     return json({
-      error: "Provide your name and either an email or WhatsApp number, or an existing Member Reference Number."
+      error: "Provide your full name and either an email or WhatsApp number."
     }, 400);
   }
 
@@ -892,7 +892,7 @@ async function getPublicSubmissionOffers(env, url) {
       150
     );
     const { clause, values } = publicOfferProductFilter(productFilter);
-    const where = `FROM public_offers WHERE 1 = 1${clause}`;
+    const where = `FROM public_offers WHERE status = 'PUBLISHED'${clause}`;
     const count = await env.DB.prepare(`
       SELECT COUNT(*) AS total
       ${where}
@@ -1055,6 +1055,15 @@ export default {
 
       if (path === "/api/public-offers" && request.method === "GET") {
         return await getPublicSubmissionOffers(env, url);
+      }
+
+      if (
+        path === "/api/public-offers/submission-key" &&
+        request.method === "GET"
+      ) {
+        return json({
+          submission_key: crypto.randomUUID()
+        });
       }
 
       if (path === "/api/public-offers" && request.method === "POST") {
