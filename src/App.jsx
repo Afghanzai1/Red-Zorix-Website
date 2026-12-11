@@ -897,9 +897,9 @@ setAttachment(null)
               <div className="rz-panel" id="submit-offer">
               <h3>Submit Your Offer</h3>
               <p>
-                Submit a buying request or selling offer without creating an
-                account. Only offers submitted through this form appear in
-                Published Offers.
+                Submit your offer together with your name and contact details,
+                without creating an account. Only offers submitted through
+                this form appear in Published Offers.
               </p>
 
               <form onSubmit={submitPublicOffer}>

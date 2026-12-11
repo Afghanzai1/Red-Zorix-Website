@@ -477,13 +477,22 @@ button {
 
 .rz-public-offers-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  grid-template-areas: "submit published";
+  grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
   gap: 20px;
   align-items: start;
 }
 
 .rz-public-offers-grid > * {
   min-width: 0;
+}
+
+#submit-offer {
+  grid-area: submit;
+}
+
+#published-offers {
+  grid-area: published;
 }
 
 .rz-offers-wrap {
@@ -910,6 +919,9 @@ button {
 
 @media (max-width: 1000px) {
   .rz-public-offers-grid {
+    grid-template-areas:
+      "submit"
+      "published";
     grid-template-columns: 1fr;
   }
 
