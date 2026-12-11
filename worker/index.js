@@ -718,6 +718,18 @@ async function createOfferContact(data, env) {
 async function createPublicOffer(request, env) {
   let data;
 
+  if (!env.DB) {
+    logWorkerError(
+      "public_offer_database_failed",
+      new Error("D1 binding DB is not configured"),
+      request
+    );
+    return json({
+      error: "The public offers database is not connected.",
+      code: "DB_NOT_CONFIGURED"
+    }, 500);
+  }
+
   try {
     data = await request.json();
   } catch {
@@ -963,7 +975,8 @@ async function createPublicOffer(request, env) {
     }
 
     return json({
-      error: "Unable to submit the offer. Please try again."
+      error: "Unable to submit the offer. Please try again.",
+      code: "PUBLIC_OFFER_DATABASE_WRITE_FAILED"
     }, 500);
   }
 }
@@ -1105,6 +1118,42 @@ async function getPublicSubmissionOffers(env, url) {
   }
 }
 
+async function getPublicOffersStatus(env) {
+  if (!env.DB) {
+    return json({
+      connected: false,
+      code: "DB_NOT_CONFIGURED"
+    }, 503);
+  }
+
+  try {
+    const { results } = await env.DB.prepare(`
+      SELECT name
+      FROM sqlite_master
+      WHERE type = 'table'
+        AND name IN ('public_offers', 'offer_contacts')
+      ORDER BY name
+    `).all();
+
+    const names = (results || []).map(row => row.name);
+    const hasPublicOffers = names.includes("public_offers");
+    const hasOfferContacts = names.includes("offer_contacts");
+
+    return json({
+      connected: true,
+      public_offers: hasPublicOffers,
+      offer_contacts: hasOfferContacts,
+      ready: hasPublicOffers && hasOfferContacts
+    }, hasPublicOffers && hasOfferContacts ? 200 : 503);
+  } catch (error) {
+    logWorkerError("public_offers_status_failed", error);
+    return json({
+      connected: false,
+      code: "DB_QUERY_FAILED"
+    }, 503);
+  }
+}
+
 async function getMyOffers(env, user) {
   const { results } = await env.DB.prepare(`
     SELECT
@@ -1220,6 +1269,10 @@ export default {
 
       if (path === "/api/public-offers" && request.method === "GET") {
         return await getPublicSubmissionOffers(env, url);
+      }
+
+      if (path === "/api/public-offers/status" && request.method === "GET") {
+        return await getPublicOffersStatus(env);
       }
 
       if (

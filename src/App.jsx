@@ -459,7 +459,13 @@ try {
       const result = await response.json().catch(() => ({}))
 
       if (!response.ok) {
-        throw new Error(result.error || 'Offer submission failed.')
+        throw new Error(
+          result.code === 'DB_NOT_CONFIGURED'
+            ? 'The public offers database is not connected.'
+            : result.code === 'PUBLIC_OFFER_DATABASE_WRITE_FAILED'
+              ? 'The offer could not be saved to the published offers database.'
+              : result.error || 'Offer submission failed.'
+        )
       }
 
       setOfferMessage({
