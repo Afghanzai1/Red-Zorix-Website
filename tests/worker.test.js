@@ -2,13 +2,22 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker from '../worker/index.js'
 
-const existingMemberReferences = new Set(['MEMBER-REF-001'])
-
 function createDatabase() {
   const offers = []
+  const contacts = [{
+    id: 1,
+    reference_no: 'MEMBER-REF-001',
+    full_name: 'Existing Member',
+    company: 'Member Company',
+    role: 'Buyer',
+    country: 'UAE',
+    email: 'member@example.com',
+    whatsapp: '+971501234567'
+  }]
 
   return {
     offers,
+    contacts,
     prepare(query) {
       let values = []
 
@@ -20,7 +29,7 @@ function createDatabase() {
         async first() {
           if (query.includes('FROM offer_contacts')) {
             assert.match(query, /reference_no = \?/)
-            return existingMemberReferences.has(values[0]) ? { found: 1 } : null
+            return contacts.find(contact => contact.reference_no === values[0]) || null
           }
 
           if (query.includes('WHERE submission_key = ?')) {
@@ -36,6 +45,51 @@ function createDatabase() {
           throw new Error(`Unexpected first() query: ${query}`)
         },
         async run() {
+          if (query.includes('INSERT INTO offer_contacts')) {
+            const [
+              reference_no,
+              full_name,
+              company,
+              role,
+              country,
+              email,
+              whatsapp
+            ] = values
+
+            if (contacts.some(contact => contact.reference_no === reference_no)) {
+              return { meta: { changes: 0 } }
+            }
+
+            const contact = {
+              id: contacts.length + 1,
+              reference_no,
+              full_name,
+              company,
+              role,
+              country,
+              email,
+              whatsapp
+            }
+            contacts.push(contact)
+            return {
+              meta: {
+                changes: 1,
+                last_row_id: contact.id
+              }
+            }
+          }
+
+          if (query.includes('DELETE FROM offer_contacts')) {
+            const [id, reference_no] = values
+            const hasOffer = offers.some(
+              offer => offer.member_reference_no === reference_no
+            )
+            const index = contacts.findIndex(contact => contact.id === id)
+
+            if (!hasOffer && index >= 0) contacts.splice(index, 1)
+            return { meta: { changes: !hasOffer && index >= 0 ? 1 : 0 } }
+          }
+
           if (query.includes('UPDATE public_offers')) {
             const now = values[0]
             let changes = 0
@@ -168,8 +222,11 @@ const validOffer = {
   quantity: '50,000 MT per month',
   price: 'On request',
   delivery_location: 'Dubai, UAE',
+  identity_mode: 'new',
   full_name: 'Public Submitter',
   company: 'Example Trading',
+  identity_role: 'Buyer',
+  country: 'UAE',
   email: 'offers@example.com',
   whatsapp: '',
   member_reference_no: '',
@@ -225,6 +282,9 @@ test('public submission appears in the listing without exposing private fields',
   assert.equal(postData.status, 'PUBLISHED')
   assert.ok(postData.issued_at)
   assert.ok(postData.expires_at)
+  assert.match(postData.member_reference_no, /^RZI-[A-F0-9]{16}$/)
+  assert.equal(DB.contacts.length, 2)
+  assert.equal(DB.contacts[1].full_name, validOffer.full_name)
   assert.equal(
     Date.parse(postData.expires_at) - Date.parse(postData.issued_at),
     7 * 24 * 60 * 60 * 1000
@@ -235,7 +295,6 @@ test('public submission appears in the listing without exposing private fields',
     'company',
     'email',
     'whatsapp',
-    'member_reference_no',
     'submission_key',
     'id'
   ]) {
@@ -289,14 +348,16 @@ test('a known member reference is looked up separately from Login User IDs', asy
   const DB = createDatabase()
   const response = await postPublicOffer(DB, {
     ...validOffer,
-    full_name: 'Member Reference Submitter',
+    identity_mode: 'reference',
+    full_name: '',
     email: '',
-    whatsapp: '+971501234567',
+    whatsapp: '',
     member_reference_no: 'MEMBER-REF-001'
   })
 
   assert.equal(response.status, 201)
   assert.equal(DB.offers[0].member_reference_no, 'MEMBER-REF-001')
+  assert.equal(DB.contacts.length, 1)
 })
 
 test('contact-based submissions accept WhatsApp without an account or member reference', async () => {
@@ -308,6 +369,8 @@ test('contact-based submissions accept WhatsApp without an account or member ref
   })
 
   assert.equal(response.status, 201)
+  assert.equal(DB.contacts[1].email, '')
+  assert.equal(DB.contacts[1].whatsapp, '+971 50 123 4567')
 })
 
 test('submissions without a member reference require a name and either contact method', async () => {
@@ -320,24 +383,25 @@ test('submissions without a member reference require a name and either contact m
   const result = await response.json()
 
   assert.equal(response.status, 400)
-  assert.match(result.error, /either an email or WhatsApp/)
+  assert.match(result.error, /at least one contact method/)
   assert.equal(DB.offers.length, 0)
 })
 
-test('a member reference does not replace required name and contact details', async () => {
+test('new identity registration requires country and at least one contact method', async () => {
   const DB = createDatabase()
   const response = await postPublicOffer(DB, {
     ...validOffer,
     full_name: '',
     email: '',
     whatsapp: '',
-    member_reference_no: 'MEMBER-REF-001'
+    country: ''
   })
   const result = await response.json()
 
   assert.equal(response.status, 400)
-  assert.match(result.error, /full name and either an email or WhatsApp/)
+  assert.match(result.error, /Complete your full name, role, country/)
   assert.equal(DB.offers.length, 0)
+  assert.equal(DB.contacts.length, 1)
 })
 
 test('unsupported expiry periods are rejected', async () => {
@@ -355,11 +419,15 @@ test('unknown member references are rejected without creating an identity', asyn
   const DB = createDatabase()
   const response = await postPublicOffer(DB, {
     ...validOffer,
+    identity_mode: 'reference',
+    full_name: '',
+    email: '',
+    whatsapp: '',
     member_reference_no: 'UNKNOWN-REF'
   })
   const result = await response.json()
 
-  assert.equal(response.status, 400)
+  assert.equal(response.status, 404)
   assert.match(result.error, /Member Reference Number was not found/)
   assert.equal(DB.offers.length, 0)
 })
@@ -375,6 +443,7 @@ test('duplicate concurrent submissions with the same idempotency key create one 
 
   assert.deepEqual(responses.map(response => response.status).sort(), [200, 201])
   assert.equal(DB.offers.length, 1)
+  assert.equal(DB.contacts.length, 2)
   assert.equal(results[0].offer_reference, results[1].offer_reference)
 })
 

@@ -503,6 +503,28 @@ button {
   box-shadow: var(--shadow);
 }
 
+.rz-public-form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.rz-public-form-header h3 {
+  margin-bottom: 0;
+}
+
+.rz-public-form-closed {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.rz-public-form-closed h3,
+.rz-public-form-closed p {
+  margin: 0;
+}
+
 .rz-offers-top {
   display: flex;
   justify-content: space-between;

@@ -637,6 +637,84 @@ async function createOffer(request, env, user) {
   }
 }
 
+function generatePersonalReference() {
+  const bytes = randomBytes(8);
+  const code = Array.from(bytes)
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+
+  return "RZI-" + code;
+}
+
+async function findOfferContact(referenceNo, env) {
+  return await env.DB.prepare(`
+    SELECT
+      id,
+      reference_no,
+      full_name,
+      company,
+      role,
+      country,
+      email,
+      whatsapp
+    FROM offer_contacts
+    WHERE reference_no = ?
+    LIMIT 1
+  `).bind(referenceNo).first();
+}
+
+async function createOfferContact(data, env) {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const referenceNo = generatePersonalReference();
+
+    try {
+      const result = await env.DB.prepare(`
+        INSERT INTO offer_contacts (
+          reference_no,
+          full_name,
+          company,
+          role,
+          country,
+          email,
+          whatsapp
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        referenceNo,
+        data.full_name,
+        data.company,
+        data.role,
+        data.country,
+        data.email,
+        data.whatsapp
+      ).run();
+
+      return {
+        id: result.meta.last_row_id,
+        reference_no: referenceNo,
+        full_name: data.full_name,
+        company: data.company,
+        role: data.role,
+        country: data.country,
+        email: data.email,
+        whatsapp: data.whatsapp
+      };
+    } catch (error) {
+      const collision = await env.DB.prepare(`
+        SELECT id
+        FROM offer_contacts
+        WHERE reference_no = ?
+        LIMIT 1
+      `).bind(referenceNo).first();
+
+      if (!collision) throw error;
+    }
+  }
+
+  throw new Error("Unable to generate a unique Member Reference Number.");
+}
+
 async function createPublicOffer(request, env) {
   let data;
 
@@ -664,6 +742,10 @@ async function createPublicOffer(request, env) {
   const email = normalizeText(data.email, 254).toLowerCase();
   const whatsapp = normalizeText(data.whatsapp, 40);
   const memberReferenceNo = normalizeText(data.member_reference_no, 100);
+  const identityMode = normalizeText(data.identity_mode, 20) ||
+    (memberReferenceNo ? "reference" : "new");
+  const identityRole = normalizeText(data.identity_role, 20);
+  const country = normalizeText(data.country, 100);
   const expiryDays = data.expiry_days;
   const submissionKey = normalizeText(
     request.headers.get("Idempotency-Key"),
@@ -685,53 +767,105 @@ async function createPublicOffer(request, env) {
     }, 400);
   }
 
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!["new", "reference"].includes(identityMode)) {
     return json({
-      error: "Enter a valid business email."
+      error: "Choose identity registration or an existing Member Reference Number."
     }, 400);
   }
 
-  if (
-    whatsapp &&
-    (
-      !/^\+?[0-9()\s.-]+$/.test(whatsapp) ||
-      whatsapp.replace(/\D/g, "").length < 7 ||
-      whatsapp.replace(/\D/g, "").length > 15
-    )
-  ) {
+  if (identityMode === "reference" && !memberReferenceNo) {
     return json({
-      error: "Enter a valid WhatsApp number."
+      error: "Enter your Member Reference Number."
     }, 400);
   }
 
-  if (!fullName || (!email && !whatsapp)) {
-    return json({
-      error: "Provide your full name and either an email or WhatsApp number."
-    }, 400);
-  }
-
-  if (memberReferenceNo) {
-    const contact = await env.DB.prepare(`
-      SELECT 1 AS found
-      FROM offer_contacts
-      WHERE reference_no = ?
-      LIMIT 1
-    `).bind(memberReferenceNo).first();
-
-    if (!contact) {
+  if (identityMode === "new") {
+    if (
+      !fullName ||
+      !ALLOWED_ROLES.includes(identityRole) ||
+      !country ||
+      (!email && !whatsapp)
+    ) {
       return json({
-        error: "That Member Reference Number was not found. Enter your contact details instead."
+        error: "Complete your full name, role, country, and at least one contact method to register your identity."
+      }, 400);
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({
+        error: "Enter a valid business email."
+      }, 400);
+    }
+
+    if (
+      whatsapp &&
+      (
+        !/^\+?[0-9()\s.-]+$/.test(whatsapp) ||
+        whatsapp.replace(/\D/g, "").length < 7 ||
+        whatsapp.replace(/\D/g, "").length > 15
+      )
+    ) {
+      return json({
+        error: "Enter a valid WhatsApp number."
       }, 400);
     }
   }
 
-  const issuedAt = new Date();
-  const issuedAtIso = issuedAt.toISOString();
-  const expiresAt = new Date(
-    issuedAt.getTime() + expiryDays * 24 * 60 * 60 * 1000
-  ).toISOString();
-
+  let identity = null;
+  let createdIdentity = false;
   try {
+    const existingOffer = await env.DB.prepare(`
+      SELECT
+        offer_reference,
+        issued_at,
+        expires_at,
+        expiry_days,
+        status,
+        member_reference_no
+      FROM public_offers
+      WHERE submission_key = ?
+      LIMIT 1
+    `).bind(submissionKey).first();
+
+    if (existingOffer) {
+      return json({
+        success: true,
+        message: "Offer submitted successfully.",
+        offer_reference: existingOffer.offer_reference,
+        member_reference_no: existingOffer.member_reference_no,
+        issued_at: existingOffer.issued_at,
+        expires_at: existingOffer.expires_at,
+        expiry_days: existingOffer.expiry_days,
+        status: existingOffer.status
+      }, 200);
+    }
+
+    if (identityMode === "reference") {
+      identity = await findOfferContact(memberReferenceNo, env);
+
+      if (!identity) {
+        return json({
+          error: "That Member Reference Number was not found."
+        }, 404);
+      }
+    } else {
+      identity = await createOfferContact({
+        full_name: fullName,
+        company,
+        role: identityRole,
+        country,
+        email: email || "",
+        whatsapp: whatsapp || ""
+      }, env);
+      createdIdentity = true;
+    }
+
+    const issuedAt = new Date();
+    const issuedAtIso = issuedAt.toISOString();
+    const expiresAt = new Date(
+      issuedAt.getTime() + expiryDays * 24 * 60 * 60 * 1000
+    ).toISOString();
+
     const result = await env.DB.prepare(`
       INSERT INTO public_offers (
         submission_key,
@@ -760,18 +894,24 @@ async function createPublicOffer(request, env) {
       quantity,
       price || null,
       location,
-      fullName || null,
-      company || null,
-      email || null,
-      whatsapp || null,
-      memberReferenceNo || null,
+      identity.full_name,
+      identity.company,
+      identity.email,
+      identity.whatsapp,
+      identity.reference_no,
       expiryDays,
       issuedAtIso,
       expiresAt
     ).run();
 
     const savedOffer = await env.DB.prepare(`
-      SELECT offer_reference, issued_at, expires_at, expiry_days, status
+      SELECT
+        offer_reference,
+        issued_at,
+        expires_at,
+        expiry_days,
+        status,
+        member_reference_no
       FROM public_offers
       WHERE submission_key = ?
       LIMIT 1
@@ -781,10 +921,23 @@ async function createPublicOffer(request, env) {
       throw new Error("Offer insert did not produce a saved record");
     }
 
+    if (result.meta.changes === 0 && createdIdentity) {
+      await env.DB.prepare(`
+        DELETE FROM offer_contacts
+        WHERE id = ?
+          AND NOT EXISTS (
+            SELECT 1
+            FROM public_offers
+            WHERE member_reference_no = ?
+          )
+      `).bind(identity.id, identity.reference_no).run();
+    }
+
     return json({
       success: true,
       message: "Offer submitted successfully.",
       offer_reference: savedOffer.offer_reference,
+      member_reference_no: savedOffer.member_reference_no,
       issued_at: savedOffer.issued_at,
       expires_at: savedOffer.expires_at,
       expiry_days: savedOffer.expiry_days,
@@ -796,6 +949,18 @@ async function createPublicOffer(request, env) {
       error,
       request
     );
+
+    if (createdIdentity && identity?.id) {
+      await env.DB.prepare(`
+        DELETE FROM offer_contacts
+        WHERE id = ?
+          AND NOT EXISTS (
+            SELECT 1
+            FROM public_offers
+            WHERE member_reference_no = ?
+          )
+      `).bind(identity.id, identity.reference_no).run().catch(() => {});
+    }
 
     return json({
       error: "Unable to submit the offer. Please try again."

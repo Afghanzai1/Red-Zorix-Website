@@ -88,8 +88,11 @@ const initialPublicOffer = {
   quantity: '',
   price: '',
   delivery_location: '',
+  identity_mode: 'new',
   full_name: '',
   company: '',
+  identity_role: 'Buyer',
+  country: '',
   email: '',
   whatsapp: '',
   member_reference_no: '',
@@ -106,6 +109,7 @@ function App() {
   const [totalPublicOffers, setTotalPublicOffers] = useState(0)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
+  const [publicFormOpen, setPublicFormOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const [user, setUser] = useState(null)
@@ -130,6 +134,17 @@ function App() {
   const [loadingMyOffers, setLoadingMyOffers] = useState(false)
 
   const closeMenu = () => setMobileMenuOpen(false)
+
+  const openPublicOfferForm = () => {
+    setPublicOfferMessage(null)
+    setPublicFormOpen(true)
+    requestAnimationFrame(() => {
+      document.getElementById('submit-offer')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      })
+    })
+  }
 
   const loadOffers = async (page = offerPage, product = selectedProduct) => {
     setLoadingOffers(true)
@@ -263,6 +278,21 @@ function App() {
 
   const updatePublicOffer = (event) => {
     const { name, value, type, checked } = event.target
+
+    if (name === 'identity_mode') {
+      setPublicOffer(current => ({
+        ...current,
+        identity_mode: value,
+        member_reference_no: '',
+        full_name: '',
+        company: '',
+        identity_role: 'Buyer',
+        country: '',
+        email: '',
+        whatsapp: ''
+      }))
+      return
+    }
 
     setPublicOffer(current => ({
       ...current,
@@ -480,14 +510,28 @@ setAttachment(null)
       return
     }
 
-    const hasContact = publicOffer.email.trim() || publicOffer.whatsapp.trim()
+    if (publicOffer.identity_mode === 'reference') {
+      if (!publicOffer.member_reference_no.trim()) {
+        setPublicOfferMessage({
+          type: 'error',
+          text: 'Enter your Member Reference Number.'
+        })
+        return
+      }
+    } else {
+      const hasContact = publicOffer.email.trim() || publicOffer.whatsapp.trim()
 
-    if (!publicOffer.full_name.trim() || !hasContact) {
-      setPublicOfferMessage({
-        type: 'error',
-        text: 'Enter your full name and either a valid email address or WhatsApp number.'
-      })
-      return
+      if (
+        !publicOffer.full_name.trim() ||
+        !publicOffer.country.trim() ||
+        !hasContact
+      ) {
+        setPublicOfferMessage({
+          type: 'error',
+          text: 'Complete your identity details and provide either email or WhatsApp.'
+        })
+        return
+      }
     }
 
     setLoadingPublicSubmit(true)
@@ -521,9 +565,26 @@ setAttachment(null)
           'Idempotency-Key': publicSubmissionKey.current
         },
         body: JSON.stringify({
-          ...publicOffer,
+          offer_type: publicOffer.offer_type,
           product_name: submittedProduct,
-          expiry_days: Number(publicOffer.expiry_days)
+          quantity: publicOffer.quantity,
+          price: publicOffer.price,
+          delivery_location: publicOffer.delivery_location,
+          expiry_days: Number(publicOffer.expiry_days),
+          terms_accepted: publicOffer.terms_accepted,
+          identity_mode: publicOffer.identity_mode,
+          ...(publicOffer.identity_mode === 'reference'
+            ? {
+                member_reference_no: publicOffer.member_reference_no.trim()
+              }
+            : {
+                full_name: publicOffer.full_name,
+                company: publicOffer.company,
+                identity_role: publicOffer.identity_role,
+                country: publicOffer.country,
+                email: publicOffer.email,
+                whatsapp: publicOffer.whatsapp
+              })
         })
       })
 
@@ -533,9 +594,13 @@ setAttachment(null)
         throw new Error(result.error || 'Offer submission failed.')
       }
 
+      const newIdentityMessage = publicOffer.identity_mode === 'new'
+        ? ` Your Member Reference Number is ${result.member_reference_no}; keep it for future offers.`
+        : ''
+
       setPublicOfferMessage({
         type: 'success',
-        text: `Submission successful. Offer ${result.offer_reference} is published. Issue date: ${new Date(result.issued_at).toLocaleDateString()}. Expiry date: ${new Date(result.expires_at).toLocaleDateString()}.`
+        text: `Submission successful. Offer ${result.offer_reference} is published.${newIdentityMessage} Issue date: ${new Date(result.issued_at).toLocaleDateString()}. Expiry date: ${new Date(result.expires_at).toLocaleDateString()}.`
       })
       publicSubmissionKey.current = null
       setPublicOffer(initialPublicOffer)
@@ -591,7 +656,14 @@ setAttachment(null)
             <a href="#products-offers" onClick={closeMenu}>
               Products & Offers
             </a>
-            <a href="#submit-offer" onClick={closeMenu}>
+            <a
+              href="#submit-offer"
+              onClick={event => {
+                event.preventDefault()
+                closeMenu()
+                openPublicOfferForm()
+              }}
+            >
               Submit Your Offer
             </a>
             <a href="#news" onClick={closeMenu}>
@@ -797,12 +869,13 @@ setAttachment(null)
                   gap: 8,
                   flexWrap: 'wrap'
                 }}>
-                  <a
+                  <button
                     className="rz-btn rz-btn-gold"
-                    href="#submit-offer"
+                    type="button"
+                    onClick={openPublicOfferForm}
                   >
                     Submit Your Offer <Send size={14} />
-                  </a>
+                  </button>
 
                   <button
                     className="rz-btn rz-btn-outline"
@@ -927,11 +1000,21 @@ setAttachment(null)
               </div>
 
               <div className="rz-panel" id="submit-offer">
-              <h3>Submit Your Offer</h3>
+              {publicFormOpen ? (
+                <>
+              <div className="rz-public-form-header">
+                <h3>Submit Your Offer</h3>
+                <button
+                  className="rz-btn rz-btn-outline"
+                  type="button"
+                  onClick={() => setPublicFormOpen(false)}
+                >
+                  Close Form
+                </button>
+              </div>
               <p>
-                Submit your offer together with your name and contact details,
-                without creating an account. Only offers submitted through
-                this form appear in Published Offers.
+                Register your identity for your first offer, or enter your
+                Member Reference Number if you have registered before.
               </p>
 
               <form onSubmit={submitPublicOffer}>
@@ -1043,6 +1126,22 @@ setAttachment(null)
                     />
                   </div>
 
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="public_identity_mode">Submitter Identity *</label>
+                    <select
+                      id="public_identity_mode"
+                      name="identity_mode"
+                      value={publicOffer.identity_mode}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="new">Register a new identity</option>
+                      <option value="reference">I already have a Member Reference Number</option>
+                    </select>
+                  </div>
+
+                  {publicOffer.identity_mode === 'new' ? (
+                    <>
                   <div className="rz-field">
                     <label htmlFor="public_full_name">Full Name *</label>
                     <input
@@ -1065,6 +1164,34 @@ setAttachment(null)
                       onChange={updatePublicOffer}
                       autoComplete="organization"
                       maxLength={150}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_identity_role">Your Role *</label>
+                    <select
+                      id="public_identity_role"
+                      name="identity_role"
+                      value={publicOffer.identity_role}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="Buyer">Buyer</option>
+                      <option value="Seller">Seller</option>
+                      <option value="Broker">Broker</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_country">Country *</label>
+                    <input
+                      id="public_country"
+                      name="country"
+                      value={publicOffer.country}
+                      onChange={updatePublicOffer}
+                      autoComplete="country-name"
+                      maxLength={100}
+                      required
                     />
                   </div>
 
@@ -1093,26 +1220,26 @@ setAttachment(null)
                       maxLength={40}
                     />
                   </div>
-
-                  <div className="rz-field rz-field-full">
-                    <label htmlFor="public_member_reference_no">
-                      Member Reference Number (optional)
-                    </label>
-                    <input
-                      id="public_member_reference_no"
-                      name="member_reference_no"
-                      value={publicOffer.member_reference_no}
-                      onChange={updatePublicOffer}
-                      maxLength={100}
-                    />
-                    <small>
-                      Enter a reference already issued to you if available.
-                      Your full name and either an email or WhatsApp number
-                      are still required.
-                      Contact details and references are kept private and
-                      are not shown in Published Offers.
-                    </small>
-                  </div>
+                    </>
+                  ) : (
+                    <div className="rz-field rz-field-full">
+                      <label htmlFor="public_member_reference_no">
+                        Member Reference Number *
+                      </label>
+                      <input
+                        id="public_member_reference_no"
+                        name="member_reference_no"
+                        value={publicOffer.member_reference_no}
+                        onChange={updatePublicOffer}
+                        maxLength={100}
+                        required
+                      />
+                      <small>
+                        Enter the reference issued when you registered your
+                        identity. No login or contact details are needed.
+                      </small>
+                    </div>
+                  )}
 
                   <div className="rz-field rz-field-full">
                     <label className="rz-terms">
@@ -1157,6 +1284,27 @@ setAttachment(null)
                   </div>
                 )}
               </form>
+                </>
+              ) : (
+                <div className="rz-public-form-closed">
+                  <h3>Submit Your Offer</h3>
+                  <p>
+                    Register your identity for your first offer or use your
+                    Member Reference Number for future submissions. Login is
+                    optional for public offer submissions.
+                  </p>
+                  <button
+                    className="rz-btn rz-btn-gold"
+                    type="button"
+                    onClick={openPublicOfferForm}
+                  >
+                    Open Offer Form <Send size={14} />
+                  </button>
+                  <a className="rz-btn rz-btn-outline" href="#member-account">
+                    Login / Register
+                  </a>
+                </div>
+              )}
               </div>
             </div>
 
