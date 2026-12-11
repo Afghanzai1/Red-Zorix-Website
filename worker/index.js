@@ -1,4 +1,4 @@
-SESSION_COOKIE = "rz_session";
+const SESSION_COOKIE = "rz_session";
 const SESSION_HOURS = 8;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
