@@ -475,6 +475,17 @@ button {
 
 /* OFFERS */
 
+.rz-public-offers-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.rz-public-offers-grid > * {
+  min-width: 0;
+}
+
 .rz-offers-wrap {
   padding: 30px;
   border: 1px solid #e3e8ee;
@@ -898,6 +909,10 @@ button {
 /* RESPONSIVE TABLET */
 
 @media (max-width: 1000px) {
+  .rz-public-offers-grid {
+    grid-template-columns: 1fr;
+  }
+
   .rz-links {
     gap: 16px;
   }

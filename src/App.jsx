@@ -762,7 +762,8 @@ setAttachment(null)
   ))}
 </div>
 
-            <div className="rz-offers-wrap" id="published-offers">
+            <div className="rz-public-offers-grid">
+              <div className="rz-offers-wrap" id="published-offers">
 
               <div className="rz-offers-top">
                 <div>
@@ -891,11 +892,9 @@ setAttachment(null)
                 </div>
               )}
 
-            </div>
+              </div>
 
-            <div style={{ height: 28 }} />
-
-            <div className="rz-panel" id="submit-offer">
+              <div className="rz-panel" id="submit-offer">
               <h3>Submit Your Offer</h3>
               <p>
                 Submit a buying request or selling offer without creating an
@@ -1125,6 +1124,7 @@ setAttachment(null)
                   </div>
                 )}
               </form>
+              </div>
             </div>
 
             <div style={{ height: 28 }} />
