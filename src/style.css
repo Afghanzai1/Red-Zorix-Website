@@ -553,6 +553,31 @@ button {
   font-weight: 700;
 }
 
+.rz-role.rz-expired {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.rz-offer-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.rz-offer-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+
+.rz-offer-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
 /* FORM */
 
 .rz-panel form {

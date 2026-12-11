@@ -12,7 +12,11 @@
     {
       "binding": "DB",
       "database_name": "redzorix-db",
-      "database_id": "5b659d3d-e6bf-46b0-9838-b2741644cd6b"
+      "database_id": "5b659d3d-e6bf-46b0-9838-b2741644cd6b",
+      "migrations_dir": "./migrations"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  }
 }

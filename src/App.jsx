@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   ShieldCheck,
@@ -58,10 +58,6 @@ const productButtons = [
 ]
 
 
-const standardProducts = products.filter(
-  product => product !== 'Other Products'
-)
-
 const initialRegistration = {
   full_name: '',
   company: '',
@@ -86,10 +82,30 @@ const initialOffer = {
   terms_accepted: false
 }
 
+const initialPublicOffer = {
+  offer_type: 'Seller Offer',
+  product_name: products[0],
+  quantity: '',
+  price: '',
+  delivery_location: '',
+  full_name: '',
+  company: '',
+  email: '',
+  whatsapp: '',
+  member_reference_no: '',
+  expiry_days: 7,
+  terms_accepted: false
+}
+
 function App() {
   const [offers, setOffers] = useState([])
   const [loadingOffers, setLoadingOffers] = useState(true)
+  const [offersError, setOffersError] = useState('')
+  const [offerPage, setOfferPage] = useState(1)
+  const [totalOfferPages, setTotalOfferPages] = useState(0)
+  const [totalPublicOffers, setTotalPublicOffers] = useState(0)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
+  const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const [user, setUser] = useState(null)
@@ -98,11 +114,15 @@ function App() {
   const [registration, setRegistration] = useState(initialRegistration)
   const [login, setLogin] = useState(initialLogin)
   const [offer, setOffer] = useState(initialOffer)
+  const [publicOffer, setPublicOffer] = useState(initialPublicOffer)
   const [customProduct, setCustomProduct] = useState('')
+  const [customPublicProduct, setCustomPublicProduct] = useState('')
   const [attachment, setAttachment] = useState(null)
 
   const [authMessage, setAuthMessage] = useState(null)
   const [offerMessage, setOfferMessage] = useState(null)
+  const [publicOfferMessage, setPublicOfferMessage] = useState(null)
+  const publicSubmissionKey = useRef(null)
 
   const [authMode, setAuthMode] = useState('login')
   const [selectedProduct, setSelectedProduct] = useState('All')
@@ -111,23 +131,45 @@ function App() {
 
   const closeMenu = () => setMobileMenuOpen(false)
 
-  const loadOffers = async () => {
+  const loadOffers = async (page = offerPage, product = selectedProduct) => {
     setLoadingOffers(true)
+    setOffersError('')
 
     try {
-      const response = await fetch(`${API}/offers`, {
-        credentials: 'same-origin'
+      const params = new URLSearchParams({
+        page: String(page)
       })
 
-      if (!response.ok) {
-        throw new Error('Could not load offers.')
+      if (product !== 'All') {
+        params.set('product', product)
       }
 
+      const response = await fetch(`${API}/public-offers?${params}`)
+
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}))
+        throw new Error(result.error || 'Could not load published offers.')
+      }
 
       const data = await response.json()
-      setOffers(Array.isArray(data) ? data : [])
+      if (
+        !data ||
+        !Array.isArray(data.offers) ||
+        !Number.isInteger(data.page) ||
+        !Number.isInteger(data.total_pages) ||
+        !Number.isInteger(data.total_offers)
+      ) {
+        throw new Error('The published offers response was invalid.')
+      }
+      setOffers(data.offers)
+      setOfferPage(data.page)
+      setTotalOfferPages(data.total_pages)
+      setTotalPublicOffers(data.total_offers)
     } catch (error) {
       setOffers([])
+      setTotalOfferPages(0)
+      setTotalPublicOffers(0)
+      setOffersError(error.message || 'Could not load published offers.')
     } finally {
       setLoadingOffers(false)
     }
@@ -214,6 +256,15 @@ function App() {
     const { name, value, type, checked } = event.target
 
     setOffer(current => ({
+      ...current,
+      [name]: type === 'checkbox' ? checked : value
+    }))
+  }
+
+  const updatePublicOffer = (event) => {
+    const { name, value, type, checked } = event.target
+
+    setPublicOffer(current => ({
       ...current,
       [name]: type === 'checkbox' ? checked : value
     }))
@@ -393,7 +444,6 @@ setAttachment(null)
       const fileInput = document.getElementById('attachment')
       if (fileInput) fileInput.value = ''
 
-      await loadOffers()
       await loadMyOffers()
 
     } catch (error) {
@@ -406,18 +456,92 @@ setAttachment(null)
     }
   }
 
-  const filteredOffers = selectedProduct === 'All'
-  ? offers
-  : selectedProduct === 'LPG / LNG'
-    ? offers.filter(item =>
-        item.product_name === 'LPG' || item.product_name === 'LNG'
-      )
-    : selectedProduct === 'Other Products'
-      ? offers.filter(item => !standardProducts.includes(item.product_name))
-      : offers.filter(item => item.product_name === selectedProduct)
+  const submitPublicOffer = async (event) => {
+    event.preventDefault()
+    setPublicOfferMessage(null)
+
+    if (!publicOffer.terms_accepted) {
+      setPublicOfferMessage({
+        type: 'error',
+        text: 'Please accept the disclaimer before submitting.'
+      })
+      return
+    }
+
+    const submittedProduct = publicOffer.product_name === 'Other Products'
+      ? customPublicProduct.trim()
+      : publicOffer.product_name
+
+    if (!submittedProduct) {
+      setPublicOfferMessage({
+        type: 'error',
+        text: 'Please enter the product name.'
+      })
+      return
+    }
+
+    const hasReference = publicOffer.member_reference_no.trim().length > 0
+    const hasContact = publicOffer.email.trim() || publicOffer.whatsapp.trim()
+
+    if (!hasReference && (!publicOffer.full_name.trim() || !hasContact)) {
+      setPublicOfferMessage({
+        type: 'error',
+        text: 'Enter your name and either an email or WhatsApp number, or provide an existing Member Reference Number.'
+      })
+      return
+    }
+
+    setLoadingPublicSubmit(true)
+
+    try {
+      if (!publicSubmissionKey.current) {
+        publicSubmissionKey.current = crypto.randomUUID()
+      }
+
+      const response = await fetch(`${API}/public-offers`, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': publicSubmissionKey.current
+        },
+        body: JSON.stringify({
+          ...publicOffer,
+          product_name: submittedProduct,
+          expiry_days: Number(publicOffer.expiry_days)
+        })
+      })
+
+      const result = await response.json().catch(() => ({}))
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Offer submission failed.')
+      }
+
+      setPublicOfferMessage({
+        type: 'success',
+        text: `Offer ${result.offer_reference} has been published and is now available in Published Offers.`
+      })
+      publicSubmissionKey.current = null
+      setPublicOffer(initialPublicOffer)
+      setCustomPublicProduct('')
+      setSelectedProduct('All')
+      await loadOffers(1, 'All')
+    } catch (error) {
+      setPublicOfferMessage({
+        type: 'error',
+        text: error.message || 'Unable to submit your offer.'
+      })
+    } finally {
+      setLoadingPublicSubmit(false)
+    }
+  }
+
+  const filteredOffers = offers
 
   const selectProduct = (product) => {
     setSelectedProduct(product)
+    loadOffers(1, product)
     document.getElementById('published-offers')?.scrollIntoView({
       behavior: 'smooth',
       block: 'start'
@@ -451,6 +575,9 @@ setAttachment(null)
             <a href="#about" onClick={closeMenu}>About Red Zorix</a>
             <a href="#products-offers" onClick={closeMenu}>
               Products & Offers
+            </a>
+            <a href="#submit-offer" onClick={closeMenu}>
+              Submit Your Offer
             </a>
             <a href="#news" onClick={closeMenu}>
               News & Analysis
@@ -644,6 +771,8 @@ setAttachment(null)
                     {selectedProduct === 'All'
                       ? 'All products'
                       : `Filtered product: ${selectedProduct}`}
+                    {' · '}
+                    {totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}
                   </p>
                 </div>
 
@@ -652,11 +781,21 @@ setAttachment(null)
                   gap: 8,
                   flexWrap: 'wrap'
                 }}>
+                  <a
+                    className="rz-btn rz-btn-gold"
+                    href="#submit-offer"
+                  >
+                    Submit Your Offer <Send size={14} />
+                  </a>
+
                   <button
                     className="rz-btn rz-btn-outline"
                     type="button"
                     style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                    onClick={() => setSelectedProduct('All')}
+                    onClick={() => {
+                      setSelectedProduct('All')
+                      loadOffers(1, 'All')
+                    }}
                   >
                     <Filter size={14} /> All Products
                   </button>
@@ -674,6 +813,10 @@ setAttachment(null)
 
               {loadingOffers ? (
                 <div className="rz-loading">Loading offers...</div>
+              ) : offersError ? (
+                <div className="rz-empty rz-error" role="alert">
+                  {offersError}
+                </div>
               ) : filteredOffers.length === 0 ? (
                 <div className="rz-empty">
                   No published offers are currently available for this selection.
@@ -683,17 +826,22 @@ setAttachment(null)
                   <table className="rz-table">
                     <thead>
                       <tr>
+                        <th>Offer Reference</th>
                         <th>Type</th>
                         <th>Product</th>
                         <th>Quantity</th>
                         <th>Price</th>
                         <th>Delivery Location</th>
+                        <th>Issue Date</th>
+                        <th>Expiry Date</th>
+                        <th>Status</th>
                       </tr>
                     </thead>
 
                     <tbody>
-                      {filteredOffers.map((item, index) => (
-                        <tr key={item.id || index}>
+                      {filteredOffers.map(item => (
+                        <tr key={item.offer_reference}>
+                          <td>{item.offer_reference}</td>
                           <td>
                             <span className="rz-role">
                               {item.role}
@@ -703,6 +851,13 @@ setAttachment(null)
                           <td>{item.quantity}</td>
                           <td>{item.price || 'On request'}</td>
                           <td>{item.delivery_location}</td>
+                          <td>{new Date(item.issued_at).toLocaleDateString()}</td>
+                          <td>{new Date(item.expires_at).toLocaleDateString()}</td>
+                          <td>
+                            <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
+                              {item.status}
+                            </span>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -710,6 +865,266 @@ setAttachment(null)
                 </div>
               )}
 
+              {totalOfferPages > 1 && !loadingOffers && (
+                <div className="rz-offer-pagination">
+                  <span>
+                    Page {offerPage} of {totalOfferPages}
+                  </span>
+                  <div>
+                    <button
+                      className="rz-btn rz-btn-outline"
+                      type="button"
+                      disabled={offerPage <= 1}
+                      onClick={() => loadOffers(offerPage - 1)}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      className="rz-btn rz-btn-outline"
+                      type="button"
+                      disabled={offerPage >= totalOfferPages}
+                      onClick={() => loadOffers(offerPage + 1)}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+
+            </div>
+
+            <div style={{ height: 28 }} />
+
+            <div className="rz-panel" id="submit-offer">
+              <h3>Submit Your Offer</h3>
+              <p>
+                Submit a buying request or selling offer without creating an
+                account. Only offers submitted through this form appear in
+                Published Offers.
+              </p>
+
+              <form onSubmit={submitPublicOffer}>
+                <div className="rz-form-grid">
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_type">Offer Type *</label>
+                    <select
+                      id="public_offer_type"
+                      name="offer_type"
+                      value={publicOffer.offer_type}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="Seller Offer">Seller Offer</option>
+                      <option value="Buyer Request">Buyer Request</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_expiry_days">Offer Expiry *</label>
+                    <select
+                      id="public_expiry_days"
+                      name="expiry_days"
+                      value={publicOffer.expiry_days}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      {[1, 3, 5, 7, 10, 15].map(days => (
+                        <option key={days} value={days}>
+                          {days} day{days === 1 ? '' : 's'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_product">Product *</label>
+                    <select
+                      id="public_offer_product"
+                      name="product_name"
+                      value={publicOffer.product_name}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      {products.map(product => (
+                        <option key={product} value={product}>
+                          {product}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {publicOffer.product_name === 'Other Products' && (
+                    <div className="rz-field rz-field-full">
+                      <label htmlFor="public_custom_product">
+                        Enter Product Name *
+                      </label>
+                      <input
+                        id="public_custom_product"
+                        type="text"
+                        value={customPublicProduct}
+                        onChange={event => setCustomPublicProduct(event.target.value)}
+                        maxLength={150}
+                        placeholder="Enter the product name"
+                        required
+                      />
+                    </div>
+                  )}
+
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_quantity">
+                      Quantity / Volume *
+                    </label>
+                    <input
+                      id="public_offer_quantity"
+                      name="quantity"
+                      value={publicOffer.quantity}
+                      onChange={updatePublicOffer}
+                      maxLength={100}
+                      placeholder="e.g. 50,000 MT per month"
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_price">Price</label>
+                    <input
+                      id="public_offer_price"
+                      name="price"
+                      value={publicOffer.price}
+                      onChange={updatePublicOffer}
+                      maxLength={100}
+                      placeholder="Leave blank if available on request"
+                    />
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="public_delivery_location">
+                      Delivery Location *
+                    </label>
+                    <input
+                      id="public_delivery_location"
+                      name="delivery_location"
+                      value={publicOffer.delivery_location}
+                      onChange={updatePublicOffer}
+                      maxLength={200}
+                      placeholder="Port, city, and country"
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_full_name">Full Name</label>
+                    <input
+                      id="public_full_name"
+                      name="full_name"
+                      value={publicOffer.full_name}
+                      onChange={updatePublicOffer}
+                      autoComplete="name"
+                      maxLength={150}
+                      required={!publicOffer.member_reference_no.trim()}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_company">Company</label>
+                    <input
+                      id="public_company"
+                      name="company"
+                      value={publicOffer.company}
+                      onChange={updatePublicOffer}
+                      autoComplete="organization"
+                      maxLength={150}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_email">Business Email</label>
+                    <input
+                      id="public_email"
+                      name="email"
+                      type="email"
+                      value={publicOffer.email}
+                      onChange={updatePublicOffer}
+                      autoComplete="email"
+                      maxLength={254}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_whatsapp">WhatsApp</label>
+                    <input
+                      id="public_whatsapp"
+                      name="whatsapp"
+                      type="tel"
+                      value={publicOffer.whatsapp}
+                      onChange={updatePublicOffer}
+                      placeholder="+971..."
+                      maxLength={40}
+                    />
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="public_member_reference_no">
+                      Member Reference Number (optional)
+                    </label>
+                    <input
+                      id="public_member_reference_no"
+                      name="member_reference_no"
+                      value={publicOffer.member_reference_no}
+                      onChange={updatePublicOffer}
+                      maxLength={100}
+                    />
+                    <small>
+                      Enter a reference already issued to you, or provide
+                      your name and either an email or WhatsApp number.
+                      Contact details and references are kept private and
+                      are not shown in Published Offers.
+                    </small>
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label className="rz-terms">
+                      <input
+                        type="checkbox"
+                        name="terms_accepted"
+                        checked={publicOffer.terms_accepted}
+                        onChange={updatePublicOffer}
+                        required
+                      />
+                      <span>
+                        I confirm that the information submitted is accurate
+                        to the best of my knowledge and I accept the disclaimer
+                        below.
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <button
+                      className="rz-btn rz-btn-gold rz-submit"
+                      type="submit"
+                      disabled={loadingPublicSubmit}
+                    >
+                      {loadingPublicSubmit
+                        ? 'Submitting...'
+                        : <>Submit Your Offer <Send size={15} /></>}
+                    </button>
+                  </div>
+                </div>
+
+                {publicOfferMessage && (
+                  <div
+                    className={`rz-message ${
+                      publicOfferMessage.type === 'success'
+                        ? 'rz-success'
+                        : 'rz-error'
+                    }`}
+                    role="status"
+                  >
+                    {publicOfferMessage.text}
+                  </div>
+                )}
+              </form>
             </div>
 
             <div style={{ height: 28 }} />
@@ -1010,8 +1425,12 @@ setAttachment(null)
 
             {/* SUBMIT OFFER */}
 
-            <div className="rz-panel" id="submit-offer">
-              <h3>Submit a Commercial Offer</h3>
+            <div className="rz-panel" id="legacy-submit-offer">
+              <h3>Member Offer Submission (Legacy)</h3>
+              <p>
+                This existing member form remains separate from public offers.
+                Submissions here are not shown in Published Offers.
+              </p>
 
               {!user ? (
                 <div className="rz-empty">

@@ -4,6 +4,23 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_ROLES = ["Buyer", "Seller", "Broker"];
 const ALLOWED_OFFER_TYPES = ["Seller Offer", "Buyer Request"];
+const ALLOWED_PUBLIC_OFFER_EXPIRY_DAYS = [1, 3, 5, 7, 10, 15];
+const PUBLIC_OFFERS_PAGE_SIZE = 10;
+
+const PUBLIC_STANDARD_PRODUCTS = [
+  "Light Crude Oil",
+  "Light Naphtha",
+  "EN590 - 10 PPM",
+  "D2 - 5000 PPM",
+  "Gasoline 92-96",
+  "Jet A-1",
+  "Base Oil",
+  "Granular Sulphur",
+  "Urea 46%",
+  "Bitumen",
+  "LPG",
+  "LNG"
+];
 
 const ALLOWED_PRODUCTS = [
   "Crude Oil",
@@ -620,11 +637,176 @@ async function createOffer(request, env, user) {
   }
 }
 
+async function createPublicOffer(request, env) {
+  let data;
+
+  try {
+    data = await request.json();
+  } catch {
+    return json({
+      error: "Please submit valid offer details."
+    }, 400);
+  }
+
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return json({
+      error: "Please submit valid offer details."
+    }, 400);
+  }
+
+  const offerType = normalizeText(data.offer_type, 30);
+  const product = normalizeText(data.product_name, 150);
+  const quantity = normalizeText(data.quantity, 100);
+  const price = normalizeText(data.price, 100);
+  const location = normalizeText(data.delivery_location, 200);
+  const fullName = normalizeText(data.full_name, 150);
+  const company = normalizeText(data.company, 150);
+  const email = normalizeText(data.email, 254).toLowerCase();
+  const whatsapp = normalizeText(data.whatsapp, 40);
+  const memberReferenceNo = normalizeText(data.member_reference_no, 100);
+  const expiryDays = data.expiry_days;
+  const submissionKey = normalizeText(
+    request.headers.get("Idempotency-Key"),
+    36
+  );
+
+  if (
+    !ALLOWED_OFFER_TYPES.includes(offerType) ||
+    !product ||
+    !quantity ||
+    !location ||
+    data.terms_accepted !== true ||
+    !Number.isInteger(expiryDays) ||
+    !ALLOWED_PUBLIC_OFFER_EXPIRY_DAYS.includes(expiryDays) ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionKey)
+  ) {
+    return json({
+      error: "Please complete the required offer fields, choose an expiry period, and accept the terms."
+    }, 400);
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({
+      error: "Enter a valid business email."
+    }, 400);
+  }
+
+  if (
+    whatsapp &&
+    (
+      !/^\+?[0-9()\s.-]+$/.test(whatsapp) ||
+      whatsapp.replace(/\D/g, "").length < 7 ||
+      whatsapp.replace(/\D/g, "").length > 15
+    )
+  ) {
+    return json({
+      error: "Enter a valid WhatsApp number."
+    }, 400);
+  }
+
+  if (!memberReferenceNo && (!fullName || (!email && !whatsapp))) {
+    return json({
+      error: "Provide your name and either an email or WhatsApp number, or an existing Member Reference Number."
+    }, 400);
+  }
+
+  if (memberReferenceNo) {
+    const contact = await env.DB.prepare(`
+      SELECT 1 AS found
+      FROM offer_contacts
+      WHERE reference_no = ?
+      LIMIT 1
+    `).bind(memberReferenceNo).first();
+
+    if (!contact) {
+      return json({
+        error: "That Member Reference Number was not found. Enter your contact details instead."
+      }, 400);
+    }
+  }
+
+  const issuedAt = new Date();
+  const issuedAtIso = issuedAt.toISOString();
+  const expiresAt = new Date(
+    issuedAt.getTime() + expiryDays * 24 * 60 * 60 * 1000
+  ).toISOString();
+
+  try {
+    const result = await env.DB.prepare(`
+      INSERT INTO public_offers (
+        submission_key,
+        offer_type,
+        product_name,
+        quantity,
+        price,
+        delivery_location,
+        full_name,
+        company,
+        email,
+        whatsapp,
+        member_reference_no,
+        terms_accepted,
+        expiry_days,
+        issued_at,
+        expires_at,
+        status
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
+      ON CONFLICT (submission_key) DO NOTHING
+    `).bind(
+      submissionKey,
+      offerType,
+      product,
+      quantity,
+      price || null,
+      location,
+      fullName || null,
+      company || null,
+      email || null,
+      whatsapp || null,
+      memberReferenceNo || null,
+      expiryDays,
+      issuedAtIso,
+      expiresAt
+    ).run();
+
+    const savedOffer = await env.DB.prepare(`
+      SELECT offer_reference, issued_at, expires_at, expiry_days, status
+      FROM public_offers
+      WHERE submission_key = ?
+      LIMIT 1
+    `).bind(submissionKey).first();
+
+    if (!savedOffer) {
+      throw new Error("Offer insert did not produce a saved record");
+    }
+
+    return json({
+      success: true,
+      message: "Offer submitted successfully.",
+      offer_reference: savedOffer.offer_reference,
+      issued_at: savedOffer.issued_at,
+      expires_at: savedOffer.expires_at,
+      expiry_days: savedOffer.expiry_days,
+      status: savedOffer.status
+    }, result.meta.changes === 0 ? 200 : 201);
+  } catch (error) {
+    logWorkerError(
+      "public_offer_database_failed",
+      error,
+      request
+    );
+
+    return json({
+      error: "Unable to submit the offer. Please try again."
+    }, 500);
+  }
+}
+
 async function getPublicOffers(env) {
   try {
     const { results } = await env.DB.prepare(`
       SELECT
-        id,
         COALESCE(
           offer_type,
           CASE
@@ -648,6 +830,107 @@ async function getPublicOffers(env) {
   } catch (error) {
     logWorkerError(
       "public_offers_database_failed",
+      error
+    );
+
+    return json({
+      error: "Unable to retrieve offers."
+    }, 500);
+  }
+}
+
+async function expirePublicOffers(env) {
+  await env.DB.prepare(`
+    UPDATE public_offers
+    SET status = 'EXPIRED'
+    WHERE status = 'PUBLISHED'
+      AND expires_at <= ?
+  `).bind(new Date().toISOString()).run();
+}
+
+function publicOfferProductFilter(product) {
+  if (!product || product === "All") {
+    return { clause: "", values: [] };
+  }
+
+  if (product === "LPG / LNG") {
+    return {
+      clause: " AND product_name IN (?, ?)",
+      values: ["LPG", "LNG"]
+    };
+  }
+
+  if (product === "Other Products") {
+    return {
+      clause: ` AND product_name NOT IN (${
+        PUBLIC_STANDARD_PRODUCTS.map(() => "?").join(", ")
+      })`,
+      values: PUBLIC_STANDARD_PRODUCTS
+    };
+  }
+
+  return {
+    clause: " AND product_name = ?",
+    values: [product]
+  };
+}
+
+async function getPublicSubmissionOffers(env, url) {
+  const requestedPage = Number(url.searchParams.get("page") || 1);
+
+  if (!Number.isSafeInteger(requestedPage) || requestedPage < 1) {
+    return json({
+      error: "Page must be a positive whole number."
+    }, 400);
+  }
+
+  try {
+    await expirePublicOffers(env);
+
+    const productFilter = normalizeText(
+      url.searchParams.get("product"),
+      150
+    );
+    const { clause, values } = publicOfferProductFilter(productFilter);
+    const where = `FROM public_offers WHERE 1 = 1${clause}`;
+    const count = await env.DB.prepare(`
+      SELECT COUNT(*) AS total
+      ${where}
+    `).bind(...values).first();
+
+    const totalOffers = Number(count?.total || 0);
+    const totalPages = Math.ceil(totalOffers / PUBLIC_OFFERS_PAGE_SIZE);
+    const page = totalPages
+      ? Math.min(requestedPage, totalPages)
+      : 1;
+    const offset = (page - 1) * PUBLIC_OFFERS_PAGE_SIZE;
+    const { results } = await env.DB.prepare(`
+      SELECT
+        offer_reference,
+        offer_type AS role,
+        product_name,
+        quantity,
+        price,
+        delivery_location,
+        issued_at,
+        expiry_days,
+        expires_at,
+        status
+      ${where}
+      ORDER BY issued_at DESC, id DESC
+      LIMIT ? OFFSET ?
+    `).bind(...values, PUBLIC_OFFERS_PAGE_SIZE, offset).all();
+
+    return json({
+      offers: results || [],
+      page,
+      page_size: PUBLIC_OFFERS_PAGE_SIZE,
+      total_pages: totalPages,
+      total_offers: totalOffers
+    });
+  } catch (error) {
+    logWorkerError(
+      "public_submission_offers_database_failed",
       error
     );
 
@@ -770,6 +1053,14 @@ export default {
         });
       }
 
+      if (path === "/api/public-offers" && request.method === "GET") {
+        return await getPublicSubmissionOffers(env, url);
+      }
+
+      if (path === "/api/public-offers" && request.method === "POST") {
+        return await createPublicOffer(request, env);
+      }
+
       if (path === "/api/offers" && request.method === "GET") {
         return await getPublicOffers(env);
       }
@@ -822,6 +1113,17 @@ export default {
       return json({
         error: "An unexpected server error occurred."
       }, 500);
+    }
+  },
+
+  async scheduled(_controller, env) {
+    try {
+      await expirePublicOffers(env);
+    } catch (error) {
+      logWorkerError(
+        "public_offer_expiry_failed",
+        error
+      );
     }
   }
 };
