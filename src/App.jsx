@@ -18,13 +18,22 @@ import {
   LogIn,
   LogOut,
   UserPlus,
-  Filter
+  Filter,
+  Copy,
+  MessageCircle
 } from 'lucide-react'
+import './rz-updates.css'
 
 const API = '/api'
 
 const ACADEMY_URL = 'https://rzoilacademy.store'
-const OILDEXT_URL = 'https://oildext.site'
+const OILDEXT_URL = 'https://oildext.online'
+const REDZORIX_SITE_URL = 'https://redzorix.site'
+
+const COMPANY_WHATSAPP_NUMBER = '971585279898'
+const COMPANY_WHATSAPP_DISPLAY = '+971585279898'
+const PERSONAL_WHATSAPP_NUMBER = '971585269898'
+const PERSONAL_WHATSAPP_DISPLAY = '+971585269898'
 
 const products = [
   'Light Crude Oil',
@@ -53,10 +62,10 @@ const productButtons = [
   'Granular Sulphur',
   'Urea 46%',
   'Bitumen',
-  'LPG / LNG',
+  'LPG',
+  'LNG',
   'Other Products'
 ]
-
 
 const initialRegistration = {
   full_name: '',
@@ -100,6 +109,50 @@ const initialPublicOffer = {
   terms_accepted: false
 }
 
+const formatDate = value => new Date(value).toLocaleDateString()
+
+// Opens a WhatsApp chat with the company number, pre-filled with the offer reference.
+const buildWhatsAppInquiryUrl = reference => {
+  const message = `Hello RED ZORIX, I am interested in Offer ${reference}. Please provide further information.`
+  return `https://wa.me/${COMPANY_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
+}
+
+// Public details only. Submitter identity fields are never part of the published offer data.
+const buildOfferDetailsText = item => [
+  `Offer Reference: ${item.offer_reference}`,
+  `Offer Type: ${item.role}`,
+  `Product: ${item.product_name}`,
+  `Quantity (MT): ${item.quantity}`,
+  `Price per MT (USD): ${item.price || 'On request'}`,
+  `Delivery Location: ${item.delivery_location}`,
+  `Issue Date: ${formatDate(item.issued_at)}`,
+  `Expiry Date: ${formatDate(item.expires_at)}`,
+  `Status: ${item.status}`
+].join('\n')
+
+const copyToClipboard = async text => {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+
+  // Fallback for browsers or non-HTTPS contexts without the async Clipboard API.
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+
+  const copied = document.execCommand('copy')
+  document.body.removeChild(textarea)
+
+  if (!copied) {
+    throw new Error('Clipboard copy was not accepted by the browser.')
+  }
+}
+
 function App() {
   const [offers, setOffers] = useState([])
   const [loadingOffers, setLoadingOffers] = useState(true)
@@ -126,6 +179,7 @@ function App() {
   const [authMessage, setAuthMessage] = useState(null)
   const [offerMessage, setOfferMessage] = useState(null)
   const [publicOfferMessage, setPublicOfferMessage] = useState(null)
+  const [copyFeedback, setCopyFeedback] = useState(null)
   const publicSubmissionKey = useRef(null)
 
   const [authMode, setAuthMode] = useState('login')
@@ -421,34 +475,34 @@ function App() {
       })
       return
     }
-const submittedProduct = offer.product_name === 'Other Products'
-  ? customProduct.trim()
-  : offer.product_name
 
-if (!submittedProduct) {
-  setOfferMessage({
-    type: 'error',
-    text: 'Please enter the product name.'
-  })
-  return
-}
-    
-setLoadingSubmit(true)
+    const submittedProduct = offer.product_name === 'Other Products'
+      ? customProduct.trim()
+      : offer.product_name
 
-try {
-  const formData = new FormData()
+    if (!submittedProduct) {
+      setOfferMessage({
+        type: 'error',
+        text: 'Please enter the product name.'
+      })
+      return
+    }
 
-  formData.append('offer_type', offer.offer_type)
-  formData.append('product_name', submittedProduct)
-  formData.append('quantity', offer.quantity)
-  formData.append('price', offer.price)
-  formData.append('delivery_location', offer.delivery_location)
-  formData.append('terms_accepted', 'true')
+    setLoadingSubmit(true)
 
-  if (attachment) {
-    formData.append('attachment', attachment)
-  }
+    try {
+      const formData = new FormData()
 
+      formData.append('offer_type', offer.offer_type)
+      formData.append('product_name', submittedProduct)
+      formData.append('quantity', offer.quantity)
+      formData.append('price', offer.price)
+      formData.append('delivery_location', offer.delivery_location)
+      formData.append('terms_accepted', 'true')
+
+      if (attachment) {
+        formData.append('attachment', attachment)
+      }
 
       const response = await fetch(`${API}/offers`, {
         method: 'POST',
@@ -474,8 +528,8 @@ try {
       })
 
       setOffer(initialOffer)
-setCustomProduct('')
-setAttachment(null)
+      setCustomProduct('')
+      setAttachment(null)
 
       const fileInput = document.getElementById('attachment')
       if (fileInput) fileInput.value = ''
@@ -600,13 +654,22 @@ setAttachment(null)
         throw new Error(result.error || 'Offer submission failed.')
       }
 
-      const newIdentityMessage = publicOffer.identity_mode === 'new'
-        ? ` Your Member Reference Number is ${result.member_reference_no}; keep it for future offers.`
-        : ''
+      // Member Reference Number: newly issued for new submitters, or the one the returning member used.
+      const memberReference = publicOffer.identity_mode === 'new'
+        ? result.member_reference_no
+        : publicOffer.member_reference_no.trim()
 
       setPublicOfferMessage({
         type: 'success',
-        text: `Submission successful. Offer ${result.offer_reference} is published.${newIdentityMessage} Issue date: ${new Date(result.issued_at).toLocaleDateString()}. Expiry date: ${new Date(result.expires_at).toLocaleDateString()}.`
+        text: publicOffer.identity_mode === 'new'
+          ? 'Submission successful. Your offer has been published. Please keep your Member Reference Number for future offers.'
+          : 'Submission successful. Your offer has been published.',
+        details: {
+          offerReference: result.offer_reference,
+          memberReference: memberReference || null,
+          issuedAt: result.issued_at,
+          expiresAt: result.expires_at
+        }
       })
       publicSubmissionKey.current = null
       setPublicOffer(initialPublicOffer)
@@ -623,10 +686,28 @@ setAttachment(null)
     }
   }
 
+  const copyOfferDetails = async item => {
+    try {
+      await copyToClipboard(buildOfferDetailsText(item))
+      setCopyFeedback({
+        reference: item.offer_reference,
+        type: 'success',
+        text: `Details for ${item.offer_reference} copied to clipboard.`
+      })
+    } catch (error) {
+      setCopyFeedback({
+        reference: item.offer_reference,
+        type: 'error',
+        text: 'Could not copy automatically. Please select the offer row and copy it manually.'
+      })
+    }
+  }
+
   const filteredOffers = offers
 
   const selectProduct = (product) => {
     setSelectedProduct(product)
+    setCopyFeedback(null)
     loadOffers(1, product)
     document.getElementById('published-offers')?.scrollIntoView({
       behavior: 'smooth',
@@ -818,7 +899,7 @@ setAttachment(null)
           </div>
         </section>
 
-        {/* PRODUCTS AND LIVE OFFERS */}
+        {/* PRODUCTS, PUBLISHED OFFERS, SUBMIT OFFER */}
 
         <section className="rz-section" id="products-offers">
           <div className="rz-container">
@@ -832,184 +913,219 @@ setAttachment(null)
               </p>
             </div>
 
-         <div className="rz-products">
-  {productButtons.map(product => (
-    <button
-      className="rz-product"
-      key={product}
-      type="button"
-      onClick={() => selectProduct(product)}
-      style={{
-        cursor: 'pointer',
-        border: selectedProduct === product
-          ? '2px solid #c49a45'
-          : undefined,
-        background: selectedProduct === product
-          ? '#f8f3e8'
-          : undefined
-      }}
-    >
-      <Droplets size={15} />
-      <span>{product}</span>
-    </button>
-  ))}
-</div>
+            <div className="rz-products">
+              {productButtons.map(product => (
+                <button
+                  className="rz-product"
+                  key={product}
+                  type="button"
+                  onClick={() => selectProduct(product)}
+                  style={{
+                    cursor: 'pointer',
+                    border: selectedProduct === product
+                      ? '2px solid #c49a45'
+                      : undefined,
+                    background: selectedProduct === product
+                      ? '#f8f3e8'
+                      : undefined
+                  }}
+                >
+                  <Droplets size={15} />
+                  <span>{product}</span>
+                </button>
+              ))}
+            </div>
 
             <div className="rz-public-offers-grid">
-              <div className="rz-offers-wrap" id="published-offers">
 
-              <div className="rz-offers-top">
-                <div>
-                  <h3>Published Offers</h3>
-                  <p style={{ margin: '5px 0 0', color: '#64748b' }}>
-                    {selectedProduct === 'All'
-                      ? 'All products'
-                      : `Filtered product: ${selectedProduct}`}
-                    {' · '}
-                    {totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}
-                  </p>
-                </div>
+              {/* 1. PUBLISHED OFFERS (displayed first) */}
 
-                <div style={{
-                  display: 'flex',
-                  gap: 8,
-                  flexWrap: 'wrap'
-                }}>
-                  <button
-                    className="rz-btn rz-btn-gold"
-                    type="button"
-                    onClick={openPublicOfferForm}
-                  >
-                    Submit Your Offer <Send size={14} />
-                  </button>
+              <div className="rz-offers-wrap rz-published-block" id="published-offers">
 
-                  <button
-                    className="rz-btn rz-btn-outline"
-                    type="button"
-                    style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                    onClick={() => {
-                      setSelectedProduct('All')
-                      loadOffers(1, 'All')
-                    }}
-                  >
-                    <Filter size={14} /> All Products
-                  </button>
-
-                  <button
-                    className="rz-btn rz-btn-outline"
-                    type="button"
-                    style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                    onClick={loadOffers}
-                  >
-                    <RefreshCw size={14} /> Refresh
-                  </button>
-                </div>
-              </div>
-
-              {loadingOffers ? (
-                <div className="rz-loading">Loading offers...</div>
-              ) : offersError ? (
-                <div className="rz-empty rz-error" role="alert">
-                  {offersError}
-                </div>
-              ) : filteredOffers.length === 0 ? (
-                <div className="rz-empty">
-                  No published offers are currently available for this selection.
-                </div>
-              ) : (
-                <div className="rz-table-scroll">
-                  <table className="rz-table">
-                    <thead>
-                      <tr>
-                        <th>Offer Reference</th>
-                        <th>Type</th>
-                        <th>Product</th>
-                        <th>Quantity</th>
-                        <th>Price</th>
-                        <th>Delivery Location</th>
-                        <th>Issue Date</th>
-                        <th>Expiry Date</th>
-                        <th>Status</th>
-                        <th>Details</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {filteredOffers.map(item => (
-                        <tr key={item.offer_reference}>
-                          <td>{item.offer_reference}</td>
-                          <td>
-                            <span className="rz-role">
-                              {item.role}
-                            </span>
-                          </td>
-                          <td>{item.product_name}</td>
-                          <td>{item.quantity}</td>
-                          <td>{item.price || 'On request'}</td>
-                          <td>{item.delivery_location}</td>
-                          <td>{new Date(item.issued_at).toLocaleDateString()}</td>
-                          <td>{new Date(item.expires_at).toLocaleDateString()}</td>
-                          <td>
-                            <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
-                              {item.status}
-                            </span>
-                          </td>
-                          <td>
-                            <details className="rz-offer-details">
-                              <summary>View Details</summary>
-                              <dl>
-                                <div><dt>Offer Reference</dt><dd>{item.offer_reference}</dd></div>
-                                <div><dt>Offer Type</dt><dd>{item.role}</dd></div>
-                                <div><dt>Product</dt><dd>{item.product_name}</dd></div>
-                                <div><dt>Quantity</dt><dd>{item.quantity}</dd></div>
-                                <div><dt>Price</dt><dd>{item.price || 'On request'}</dd></div>
-                                <div><dt>Delivery Location</dt><dd>{item.delivery_location}</dd></div>
-                                <div><dt>Issue Date</dt><dd>{new Date(item.issued_at).toLocaleDateString()}</dd></div>
-                                <div><dt>Expiry Date</dt><dd>{new Date(item.expires_at).toLocaleDateString()}</dd></div>
-                                <div><dt>Status</dt><dd>{item.status}</dd></div>
-                              </dl>
-                            </details>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {totalOfferPages > 1 && !loadingOffers && (
-                <div className="rz-offer-pagination">
-                  <span>
-                    Page {offerPage} of {totalOfferPages}
-                  </span>
+                <div className="rz-offers-top">
                   <div>
+                    <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
+                    <p style={{ margin: '5px 0 0', color: '#64748b' }}>
+                      {selectedProduct === 'All'
+                        ? 'All products'
+                        : `Filtered product: ${selectedProduct}`}
+                      {' · '}
+                      {totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}
+                    </p>
+                  </div>
+
+                  <div style={{
+                    display: 'flex',
+                    gap: 8,
+                    flexWrap: 'wrap'
+                  }}>
                     <button
-                      className="rz-btn rz-btn-outline"
+                      className="rz-btn rz-btn-gold"
                       type="button"
-                      disabled={offerPage <= 1}
-                      onClick={() => loadOffers(offerPage - 1)}
+                      onClick={openPublicOfferForm}
                     >
-                      Previous
+                      Submit Your Offer <Send size={14} />
                     </button>
+
                     <button
                       className="rz-btn rz-btn-outline"
                       type="button"
-                      disabled={offerPage >= totalOfferPages}
-                      onClick={() => loadOffers(offerPage + 1)}
+                      style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                      onClick={() => {
+                        setSelectedProduct('All')
+                        setCopyFeedback(null)
+                        loadOffers(1, 'All')
+                      }}
                     >
-                      Next
+                      <Filter size={14} /> All Products
+                    </button>
+
+                    <button
+                      className="rz-btn rz-btn-outline"
+                      type="button"
+                      style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                      onClick={() => loadOffers(offerPage, selectedProduct)}
+                    >
+                      <RefreshCw size={14} /> Refresh
                     </button>
                   </div>
                 </div>
-              )}
+
+                {loadingOffers ? (
+                  <div className="rz-loading">Loading offers...</div>
+                ) : offersError ? (
+                  <div className="rz-empty rz-error" role="alert">
+                    {offersError}
+                  </div>
+                ) : filteredOffers.length === 0 ? (
+                  <div className="rz-empty">
+                    No published offers are currently available for this selection.
+                  </div>
+                ) : (
+                  <div className="rz-table-scroll">
+                    <table className="rz-table rz-offers-table">
+                      <thead>
+                        <tr>
+                          <th>Offer Reference</th>
+                          <th>Issue Date</th>
+                          <th>Offer Type</th>
+                          <th>Product</th>
+                          <th>Quantity (MT)</th>
+                          <th>Price per MT (USD)</th>
+                          <th>Delivery Location</th>
+                          <th>Expiry Date</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {filteredOffers.map(item => (
+                          <tr
+                            key={item.offer_reference}
+                            className={item.status === 'EXPIRED' ? 'rz-row-expired' : ''}
+                          >
+                            <td><strong>{item.offer_reference}</strong></td>
+                            <td>{formatDate(item.issued_at)}</td>
+                            <td>
+                              <span className="rz-role">
+                                {item.role}
+                              </span>
+                            </td>
+                            <td>{item.product_name}</td>
+                            <td>{item.quantity}</td>
+                            <td>{item.price || 'On request'}</td>
+                            <td>{item.delivery_location}</td>
+                            <td>{formatDate(item.expires_at)}</td>
+                            <td>
+                              <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
+                                {item.status}
+                              </span>
+                            </td>
+                            <td className="rz-actions-cell">
+                              <a
+                                className="rz-btn rz-btn-gold rz-small-btn"
+                                href={buildWhatsAppInquiryUrl(item.offer_reference)}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <MessageCircle size={14} /> WhatsApp Inquiry
+                              </a>
+
+                              <button
+                                className="rz-btn rz-btn-outline rz-small-btn"
+                                type="button"
+                                onClick={() => copyOfferDetails(item)}
+                              >
+                                <Copy size={14} /> Copy Offer Details
+                              </button>
+
+                              {copyFeedback?.reference === item.offer_reference && (
+                                <div
+                                  className={`rz-copy-feedback ${copyFeedback.type}`}
+                                  role="status"
+                                >
+                                  {copyFeedback.text}
+                                </div>
+                              )}
+
+                              <details className="rz-offer-details">
+                                <summary>View Details</summary>
+                                <dl>
+                                  <div><dt>Offer Reference</dt><dd>{item.offer_reference}</dd></div>
+                                  <div><dt>Offer Type</dt><dd>{item.role}</dd></div>
+                                  <div><dt>Product</dt><dd>{item.product_name}</dd></div>
+                                  <div><dt>Quantity (MT)</dt><dd>{item.quantity}</dd></div>
+                                  <div><dt>Price per MT (USD)</dt><dd>{item.price || 'On request'}</dd></div>
+                                  <div><dt>Delivery Location</dt><dd>{item.delivery_location}</dd></div>
+                                  <div><dt>Issue Date</dt><dd>{formatDate(item.issued_at)}</dd></div>
+                                  <div><dt>Expiry Date</dt><dd>{formatDate(item.expires_at)}</dd></div>
+                                  <div><dt>Status</dt><dd>{item.status}</dd></div>
+                                </dl>
+                              </details>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {totalOfferPages > 1 && !loadingOffers && (
+                  <div className="rz-offer-pagination">
+                    <span>
+                      Page {offerPage} of {totalOfferPages}
+                    </span>
+                    <div>
+                      <button
+                        className="rz-btn rz-btn-outline"
+                        type="button"
+                        disabled={offerPage <= 1}
+                        onClick={() => loadOffers(offerPage - 1)}
+                      >
+                        Previous
+                      </button>
+                      <button
+                        className="rz-btn rz-btn-outline"
+                        type="button"
+                        disabled={offerPage >= totalOfferPages}
+                        onClick={() => loadOffers(offerPage + 1)}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
 
               </div>
 
-              <div className="rz-panel" id="submit-offer">
+              {/* 2. SUBMIT OFFER (displayed after published offers) */}
+
+              <div className="rz-panel rz-submit-block" id="submit-offer">
               {publicFormOpen ? (
                 <>
               <div className="rz-public-form-header">
-                <h3>Submit Your Offer</h3>
+                <h3>Submit Your Oil Seller Offer or Oil Buyer Request</h3>
                 <button
                   className="rz-btn rz-btn-outline"
                   type="button"
@@ -1040,7 +1156,7 @@ setAttachment(null)
                   </div>
 
                   <div className="rz-field">
-                    <label htmlFor="public_expiry_days">Offer Expiry *</label>
+                    <label htmlFor="public_expiry_days">Expiry Period *</label>
                     <select
                       id="public_expiry_days"
                       name="expiry_days"
@@ -1092,7 +1208,7 @@ setAttachment(null)
 
                   <div className="rz-field">
                     <label htmlFor="public_offer_quantity">
-                      Quantity / Volume *
+                      Quantity (MT) *
                     </label>
                     <input
                       id="public_offer_quantity"
@@ -1106,7 +1222,7 @@ setAttachment(null)
                   </div>
 
                   <div className="rz-field">
-                    <label htmlFor="public_offer_price">Price</label>
+                    <label htmlFor="public_offer_price">Price per MT (USD)</label>
                     <input
                       id="public_offer_price"
                       name="price"
@@ -1286,14 +1402,44 @@ setAttachment(null)
                     }`}
                     role="status"
                   >
-                    {publicOfferMessage.text}
+                    <div>{publicOfferMessage.text}</div>
+
+                    {publicOfferMessage.details && (
+                      <div className="rz-success-summary">
+                        <div>
+                          <span>Offer Reference</span>
+                          <strong>{publicOfferMessage.details.offerReference}</strong>
+                        </div>
+
+                        {publicOfferMessage.details.memberReference && (
+                          <div className="rz-member-ref">
+                            <span>Member Reference Number</span>
+                            <strong>{publicOfferMessage.details.memberReference}</strong>
+                          </div>
+                        )}
+
+                        <div>
+                          <span>Issue Date</span>
+                          <strong>{formatDate(publicOfferMessage.details.issuedAt)}</strong>
+                        </div>
+
+                        <div>
+                          <span>Expiry Date</span>
+                          <strong>{formatDate(publicOfferMessage.details.expiresAt)}</strong>
+                        </div>
+
+                        <p className="rz-thanks">
+                          Thank you for your connection and trust.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </form>
                 </>
               ) : (
                 <div className="rz-public-form-closed">
-                  <h3>Submit Your Offer</h3>
+                  <h3>Submit Your Oil Seller Offer or Oil Buyer Request</h3>
                   <p>
                     Register your identity for your first offer or use your
                     Member Reference Number for future submissions. Login is
@@ -1316,9 +1462,42 @@ setAttachment(null)
 
             <div style={{ height: 28 }} />
 
-            {/* ACCOUNT AREA */}
+            {/* 3. IMPORTANT NOTICE (after Submit Offer, before Member Account) */}
 
-            <div className="rz-panel" id="member-account">
+            <div className="rz-disclaimer rz-notice-block" id="public-offer-terms">
+              <strong>Important Notice:</strong> Offers and information
+              submitted by users are provided by the submitters. Publication
+              on this website does not mean that RED ZORIX OIL TRADING LLC
+              has independently verified, approved or guaranteed the identity,
+              authority, product, availability, title, financial capacity or
+              performance of any party. All parties must conduct their own
+              due diligence and agree transaction terms directly in properly
+              executed documents. Do not rely on an online offer as proof
+              of product or funds.
+
+              <ul className="rz-notice-list">
+                <li>Offers are submitted by independent third parties.</li>
+                <li>
+                  RED ZORIX does not independently verify or guarantee every
+                  submitted offer, product, supplier, buyer, or transaction.
+                </li>
+                <li>Publication does not constitute endorsement or verification.</li>
+                <li>
+                  Users must conduct their own due diligence before entering
+                  any transaction.
+                </li>
+                <li>
+                  RED ZORIX is not responsible for false statements or
+                  inaccurate information submitted by third parties.
+                </li>
+              </ul>
+            </div>
+
+            <div style={{ height: 24 }} />
+
+            {/* 4. LOGIN / MEMBER ACCOUNT */}
+
+            <div className="rz-panel rz-member-block" id="member-account">
               <h3>RED ZORIX Member Account</h3>
 
               <p>
@@ -1610,7 +1789,7 @@ setAttachment(null)
 
             <div style={{ height: 24 }} />
 
-            {/* SUBMIT OFFER */}
+            {/* LEGACY MEMBER SUBMISSION */}
 
             <div className="rz-panel" id="legacy-submit-offer">
               <h3>Member Offer Submission (Legacy)</h3>
@@ -1759,20 +1938,6 @@ setAttachment(null)
                   </form>
                 </>
               )}
-            </div>
-
-            <div style={{ height: 18 }} />
-
-            <div className="rz-disclaimer" id="public-offer-terms">
-              <strong>Important Notice:</strong> Offers and information
-              submitted by users are provided by the submitters. Publication
-              on this website does not mean that RED ZORIX OIL TRADING LLC
-              has independently verified, approved or guaranteed the identity,
-              authority, product, availability, title, financial capacity or
-              performance of any party. All parties must conduct their own
-              due diligence and agree transaction terms directly in properly
-              executed documents. Do not rely on an online offer as proof
-              of product or funds.
             </div>
 
           </div>
@@ -2003,11 +2168,18 @@ setAttachment(null)
                 </div>
 
                 <div className="rz-contact-item">
-                  <Phone size={20} />
+                  <MessageCircle size={20} />
                   <div>
-                    <strong>Mobile / WhatsApp</strong>
-                    <span>+971 58 526 9898</span>
-                    <span>+971 58 527 9898</span>
+                    <strong>Personal WhatsApp</strong>
+                    <span>{PERSONAL_WHATSAPP_DISPLAY}</span>
+                  </div>
+                </div>
+
+                <div className="rz-contact-item">
+                  <MessageCircle size={20} />
+                  <div>
+                    <strong>RED ZORIX Company WhatsApp</strong>
+                    <span>{COMPANY_WHATSAPP_DISPLAY}</span>
                   </div>
                 </div>
               </div>
@@ -2035,6 +2207,14 @@ setAttachment(null)
               </div>
 
             </div>
+
+            <div className="rz-site-link">
+              <Globe2 size={18} />
+              <a href={REDZORIX_SITE_URL} target="_blank" rel="noreferrer">
+                {REDZORIX_SITE_URL}
+              </a>
+            </div>
+
           </div>
         </section>
 
