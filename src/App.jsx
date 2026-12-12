@@ -1686,68 +1686,77 @@ function App() {
 
             <div className="rz-contact-grid">
 
-              <div className="rz-panel">
-                <h3>RED ZORIX OIL TRADING LLC</h3>
+             
+<div className="rz-contact-item">
+  <Building2 size={20} />
+  <div>
+    <strong>Business Location</strong>
+    <a
+      href="https://www.google.com/maps/search/?api=1&query=Ontario+Tower+Business+Bay+Dubai"
+      target="_blank"
+      rel="noreferrer"
+    >
+      Ontario Tower, Business Bay, Dubai,
+      United Arab Emirates
+    </a>
+  </div>
+</div>
 
-                <div className="rz-contact-item">
-                  <Building2 size={20} />
-                  <div>
-                    <strong>Business Location</strong>
-                    <span>
-                      Ontario Tower, Business Bay, Dubai,
-                      United Arab Emirates
-                    </span>
-                  </div>
-                </div>
+<div className="rz-contact-item">
+  <Globe2 size={20} />
+  <div>
+    <strong>Website</strong>
+    <a href="https://redzorix.com" target="_blank" rel="noreferrer">
+      www.redzorix.com
+    </a>
+  </div>
+</div>
 
-                <div className="rz-contact-item">
-                  <Globe2 size={20} />
-                  <div>
-                    <strong>Website</strong>
-                    <a
-                      href="https://redzorix.com"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      www.redzorix.com
-                    </a>
-                  </div>
-                </div>
+<div className="rz-contact-item">
+  <Mail size={20} />
+  <div>
+    <strong>Email</strong>
+    <a href="mailto:info@redzorix.com">
+      info@redzorix.com
+    </a>
+  </div>
+</div>
 
-                <div className="rz-contact-item">
-                  <Mail size={20} />
-                  <div>
-                    <strong>Email</strong>
-                    <a href="mailto:info@redzorix.com">
-                      info@redzorix.com
-                    </a>
-                  </div>
-                </div>
+<div className="rz-contact-item">
+  <Phone size={20} />
+  <div>
+    <strong>Office</strong>
+    <a href="tel:+97143219598">+971 4 321 9598</a>
+  </div>
+</div>
 
-                <div className="rz-contact-item">
-                  <Phone size={20} />
-                  <div>
-                    <strong>Office</strong>
-                    <span>+971 4 321 9598</span>
-                  </div>
-                </div>
+<div className="rz-contact-item">
+  <MessageCircle size={20} />
+  <div>
+    <strong>Red Zorix CEO WhatsApp</strong>
+    <a
+      href="https://wa.me/971585269898"
+      target="_blank"
+      rel="noreferrer"
+    >
+      {PERSONAL_WHATSAPP_DISPLAY}
+    </a>
+  </div>
+</div>
 
-                <div className="rz-contact-item">
-                  <MessageCircle size={20} />
-                  <div>
-                    <strong>Personal WhatsApp</strong>
-                    <span>{PERSONAL_WHATSAPP_DISPLAY}</span>
-                  </div>
-                </div>
-
-                <div className="rz-contact-item">
-                  <MessageCircle size={20} />
-                  <div>
-                    <strong>RED ZORIX Company WhatsApp</strong>
-                    <span>{COMPANY_WHATSAPP_DISPLAY}</span>
-                  </div>
-                </div>
-              </div>
+<div className="rz-contact-item">
+  <MessageCircle size={20} />
+  <div>
+    <strong>RED ZORIX Company WhatsApp</strong>
+    <a
+      href="https://wa.me/971585279898"
+      target="_blank"
+      rel="noreferrer"
+    >
+      {COMPANY_WHATSAPP_DISPLAY}
+    </a>
+  </div>
+</div>
 
               <div className="rz-contact-panel">
                 <h3>Discuss a Commercial Requirement</h3>
@@ -1775,7 +1784,7 @@ function App() {
 
             <div className="rz-site-link">
               <Globe2 size={18} />
-              <a href={REDZORIX_SITE_URL} target="_blank" rel="noreferrer">
+              <a href={REDZORIX_ONLINE_URL} target="_blank" rel="noreferrer">
                 {REDZORIX_SITE_URL}
               </a>
             </div>
