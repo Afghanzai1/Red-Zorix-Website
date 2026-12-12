@@ -1,6 +1,7 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Instagram، Linkedin، Facebook، X، Music,
   ArrowRight,
   ShieldCheck,
   Globe2,
@@ -1829,7 +1830,13 @@ function App() {
     </a>
   </div>
 </div>
-
+              <div className="rz-social" style={{ display: 'flex', gap: 14, justifyContent: 'center', marginTop: 20 }}>
+                <a href="https://www.tiktok.com/@redzorix" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><Music size={20} /></a>
+                <a href="https://www.instagram.com/redzorix" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={20} /></a>
+                <a href="https://www.linkedin.com/in/afghanzaii" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin size={20} /></a>
+                <a href="https://www.facebook.com/share/1S2HnPBJXx/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={20} /></a>
+                <a href="https://x.com/redzorix" target="_blank" rel="noopener noreferrer" aria-label="X"><X size={20} /></a>
+              </div>
               <div className="rz-contact-panel">
                 <h3>Discuss a Commercial Requirement</h3>
 
