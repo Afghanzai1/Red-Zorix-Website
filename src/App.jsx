@@ -23,7 +23,6 @@ import {
   MessageCircle
 } from 'lucide-react'
 
-
 const API = '/api'
 
 const ACADEMY_URL = 'https://rzoilacademy.store'
@@ -1006,14 +1005,13 @@ function App() {
                     <table className="rz-table rz-offers-table">
                       <thead>
                         <tr>
-                          <th>Offer Reference</th>
-                          <th>Issue Date</th>
-                          <th>Offer Type</th>
+                          <th>Reference / Issue Date</th>
+                          <th>Type</th>
                           <th>Product</th>
                           <th>Quantity (MT)</th>
-                          <th>Price per MT (USD)</th>
-                          <th>Delivery Location</th>
-                          <th>Expiry Date</th>
+                          <th>Price (USD/MT)</th>
+                          <th className="rz-hide-sm">Delivery Location</th>
+                          <th className="rz-hide-sm">Expiry Date</th>
                           <th>Status</th>
                           <th>Actions</th>
                         </tr>
@@ -1025,8 +1023,10 @@ function App() {
                             key={item.offer_reference}
                             className={item.status === 'EXPIRED' ? 'rz-row-expired' : ''}
                           >
-                            <td><strong>{item.offer_reference}</strong></td>
-                            <td>{formatDate(item.issued_at)}</td>
+                            <td className="rz-ref-cell">
+                              <strong>{item.offer_reference}</strong>
+                              <span className="rz-sub">{formatDate(item.issued_at)}</span>
+                            </td>
                             <td>
                               <span className="rz-role">
                                 {item.role}
@@ -1034,9 +1034,9 @@ function App() {
                             </td>
                             <td>{item.product_name}</td>
                             <td>{item.quantity}</td>
-                            <td>{item.price || 'On request'}</td>
-                            <td>{item.delivery_location}</td>
-                            <td>{formatDate(item.expires_at)}</td>
+                            <td className="rz-price-cell">{item.price || 'On request'}</td>
+                            <td className="rz-hide-sm">{item.delivery_location}</td>
+                            <td className="rz-hide-sm">{formatDate(item.expires_at)}</td>
                             <td>
                               <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
                                 {item.status}
@@ -1044,16 +1044,16 @@ function App() {
                             </td>
                             <td className="rz-actions-cell">
                               <a
-                                className="rz-btn rz-btn-gold rz-small-btn"
+                                className="rz-whatsapp-link"
                                 href={buildWhatsAppInquiryUrl(item.offer_reference)}
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                <MessageCircle size={14} /> WhatsApp Inquiry
+                                <MessageCircle size={13} /> WhatsApp Inquiry
                               </a>
 
                               <button
-                                className="rz-btn rz-btn-outline rz-small-btn"
+                                className="rz-copy-btn"
                                 type="button"
                                 onClick={() => copyOfferDetails(item)}
                               >
@@ -1071,17 +1071,31 @@ function App() {
 
                               <details className="rz-offer-details">
                                 <summary>View Details</summary>
-                                <dl>
-                                  <div><dt>Offer Reference</dt><dd>{item.offer_reference}</dd></div>
-                                  <div><dt>Offer Type</dt><dd>{item.role}</dd></div>
-                                  <div><dt>Product</dt><dd>{item.product_name}</dd></div>
-                                  <div><dt>Quantity (MT)</dt><dd>{item.quantity}</dd></div>
-                                  <div><dt>Price per MT (USD)</dt><dd>{item.price || 'On request'}</dd></div>
-                                  <div><dt>Delivery Location</dt><dd>{item.delivery_location}</dd></div>
-                                  <div><dt>Issue Date</dt><dd>{formatDate(item.issued_at)}</dd></div>
-                                  <div><dt>Expiry Date</dt><dd>{formatDate(item.expires_at)}</dd></div>
-                                  <div><dt>Status</dt><dd>{item.status}</dd></div>
-                                </dl>
+                                <div className="rz-detail-card">
+                                  <div className="rz-detail-head">
+                                    <span className="rz-role">{item.role}</span>
+                                    <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
+                                      {item.status}
+                                    </span>
+                                  </div>
+                                  <h4 className="rz-detail-product">{item.product_name}</h4>
+                                  <table className="rz-detail-table">
+                                    <thead>
+                                      <tr>
+                                        <th>مشخصات</th>
+                                        <th>معلومات</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      <tr><td>Quantity</td><td>{item.quantity}</td></tr>
+                                      <tr><td>Price</td><td>{item.price || 'On request'}</td></tr>
+                                      <tr><td>Delivery Location</td><td>{item.delivery_location}</td></tr>
+                                      <tr><td>Issue Date</td><td>{formatDate(item.issued_at)}</td></tr>
+                                      <tr><td>Expiry Date</td><td>{formatDate(item.expires_at)}</td></tr>
+                                      <tr><td>Offer Reference</td><td>{item.offer_reference}</td></tr>
+                                    </tbody>
+                                  </table>
+                                </div>
                               </details>
                             </td>
                           </tr>
@@ -1452,9 +1466,6 @@ function App() {
                   >
                     Open Offer Form <Send size={14} />
                   </button>
-                  <a className="rz-btn rz-btn-outline" href="#member-account">
-                    Login / Register
-                  </a>
                 </div>
               )}
               </div>
@@ -1495,450 +1506,29 @@ function App() {
 
             <div style={{ height: 24 }} />
 
-            {/* 4. LOGIN / MEMBER ACCOUNT */}
+            {/* 4. OILDEXT PROMO (RED ZORIX does not use member login) */}
 
             <div className="rz-panel rz-member-block" id="member-account">
-              <h3>RED ZORIX Member Account</h3>
+              <div className="rz-oildext-promo">
+                <h3>Join OILDEXT – Get Your Oil Business Listed</h3>
 
-              <p>
-                Register once to receive your permanent User ID.
-                Use your User ID and password for future access and offer submissions.
-              </p>
+                <p>
+                  اگر می‌خواهید نام شرکت، آدرس، لینک وب‌سایت و شماره واتس‌اپ شما به‌عنوان فعال در تجارت نفت در پلتفرم OILDEXT ثبت و منتشر شود، از طریق لینک زیر ثبت‌نام کنید.
+                </p>
 
-              {checkingSession ? (
-                <div className="rz-loading">Checking account session...</div>
-              ) : user ? (
+                <a
+                  className="rz-btn rz-btn-gold"
+                  href={OILDEXT_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  REGISTER ON OILDEXT <ArrowRight size={15} />
+                </a>
 
-                <div>
-                  <div style={{
-                    padding: 18,
-                    background: '#f4f7fa',
-                    borderRadius: 8,
-                    marginBottom: 20
-                  }}>
-                    <h3>Welcome, {user.full_name}</h3>
-
-                    <p>
-                      <strong>Your User ID:</strong> {user.user_id}
-                    </p>
-
-                    <p>
-                      <strong>Account Role:</strong> {user.role}
-                    </p>
-
-                    <p>
-                      <strong>Company:</strong> {user.company || 'Not provided'}
-                    </p>
-
-                    <p style={{ color: '#64748b', fontSize: 13 }}>
-                      Your account details are private and are not displayed
-                      in the public offers table.
-                    </p>
-
-                    <button
-                      className="rz-btn rz-btn-outline"
-                      type="button"
-                      onClick={logoutUser}
-                    >
-                      <LogOut size={15} /> Log Out
-                    </button>
-                  </div>
-
-                  <h3>My Submitted Offers</h3>
-
-                  {loadingMyOffers ? (
-                    <div className="rz-loading">Loading your offers...</div>
-                  ) : myOffers.length === 0 ? (
-                    <div className="rz-empty">
-                      You have not submitted any offers yet.
-                    </div>
-                  ) : (
-                    <div className="rz-table-scroll">
-                      <table className="rz-table">
-                        <thead>
-                          <tr>
-                            <th>Type</th>
-                            <th>Product</th>
-                            <th>Quantity</th>
-                            <th>Price</th>
-                            <th>Location</th>
-                            <th>Attachment</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {myOffers.map((item, index) => (
-                            <tr key={item.id || index}>
-                              <td>{item.role}</td>
-                              <td>{item.product_name}</td>
-                              <td>{item.quantity}</td>
-                              <td>{item.price || 'On request'}</td>
-                              <td>{item.delivery_location}</td>
-                              <td>
-                                {item.has_attachment ? 'Received privately' : '—'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-
-              ) : (
-
-                <div>
-                  <div style={{
-                    display: 'flex',
-                    gap: 10,
-                    flexWrap: 'wrap',
-                    marginBottom: 20
-                  }}>
-                    <button
-                      type="button"
-                      className="rz-btn rz-btn-outline"
-                      onClick={() => {
-                        setAuthMode('login')
-                        setAuthMessage(null)
-                      }}
-                    >
-                      <LogIn size={15} /> Login
-                    </button>
-
-                    <button
-                      type="button"
-                      className="rz-btn rz-btn-gold"
-                      onClick={() => {
-                        setAuthMode('register')
-                        setAuthMessage(null)
-                      }}
-                    >
-                      <UserPlus size={15} /> Register
-                    </button>
-                  </div>
-
-                  {authMode === 'login' ? (
-
-                    <form onSubmit={loginUser}>
-                      <h3>Member Login</h3>
-
-                      <div className="rz-form-grid">
-                        <div className="rz-field">
-                          <label htmlFor="login_user_id">User ID *</label>
-                          <input
-                            id="login_user_id"
-                            name="user_id"
-                            value={login.user_id}
-                            onChange={updateLogin}
-                            placeholder="Example: A1234"
-                            required
-                          />
-                        </div>
-
-                        <div className="rz-field">
-                          <label htmlFor="login_password">Password *</label>
-                          <input
-                            id="login_password"
-                            name="password"
-                            type="password"
-                            value={login.password}
-                            onChange={updateLogin}
-                            autoComplete="current-password"
-                            required
-                          />
-                        </div>
-
-                        <div className="rz-field rz-field-full">
-                          <button
-                            className="rz-btn rz-btn-gold"
-                            type="submit"
-                          >
-                            <LogIn size={15} /> Login to Account
-                          </button>
-                        </div>
-                      </div>
-                    </form>
-
-                  ) : (
-
-                    <form onSubmit={registerUser}>
-                      <h3>One-Time Registration</h3>
-
-                      <div className="rz-form-grid">
-
-                        <div className="rz-field">
-                          <label htmlFor="reg_full_name">Full Name *</label>
-                          <input
-                            id="reg_full_name"
-                            name="full_name"
-                            value={registration.full_name}
-                            onChange={updateRegistration}
-                            autoComplete="name"
-                            required
-                          />
-                        </div>
-
-                        <div className="rz-field">
-                          <label htmlFor="reg_company">Company</label>
-                          <input
-                            id="reg_company"
-                            name="company"
-                            value={registration.company}
-                            onChange={updateRegistration}
-                            autoComplete="organization"
-                          />
-                        </div>
-
-                        <div className="rz-field">
-                          <label htmlFor="reg_role">Account Role *</label>
-                          <select
-                            id="reg_role"
-                            name="role"
-                            value={registration.role}
-                            onChange={updateRegistration}
-                            required
-                          >
-                            <option value="Buyer">Buyer</option>
-                            <option value="Seller">Seller</option>
-                            <option value="Broker">Broker</option>
-                          </select>
-                        </div>
-
-                        <div className="rz-field">
-                          <label htmlFor="reg_country">Country *</label>
-                          <input
-                            id="reg_country"
-                            name="country"
-                            value={registration.country}
-                            onChange={updateRegistration}
-                            autoComplete="country-name"
-                            required
-                          />
-                        </div>
-
-                        <div className="rz-field">
-                          <label htmlFor="reg_email">Business Email *</label>
-                          <input
-                            id="reg_email"
-                            name="email"
-                            type="email"
-                            value={registration.email}
-                            onChange={updateRegistration}
-                            autoComplete="email"
-                            required
-                          />
-                        </div>
-
-                        <div className="rz-field">
-                          <label htmlFor="reg_whatsapp">WhatsApp *</label>
-                          <input
-                            id="reg_whatsapp"
-                            name="whatsapp"
-                            type="tel"
-                            value={registration.whatsapp}
-                            onChange={updateRegistration}
-                            placeholder="+971..."
-                            required
-                          />
-                        </div>
-
-                        <div className="rz-field rz-field-full">
-                          <label htmlFor="reg_password">
-                            Create Password * (minimum 6 characters)
-                          </label>
-                          <input
-                            id="reg_password"
-                            name="password"
-                            type="password"
-                            value={registration.password}
-                            onChange={updateRegistration}
-                            autoComplete="new-password"
-                            minLength={6}
-                            maxLength={128}
-                            required
-                          />
-                        </div>
-
-                        <div className="rz-field rz-field-full">
-                          <button
-                            className="rz-btn rz-btn-gold"
-                            type="submit"
-                          >
-                            <UserPlus size={15} /> Create Member Account
-                          </button>
-                        </div>
-
-                      </div>
-                    </form>
-                  )}
-
-                  {authMessage && (
-                    <div
-                      className={`rz-message ${
-                        authMessage.type === 'success'
-                          ? 'rz-success'
-                          : 'rz-error'
-                      }`}
-                      role="status"
-                    >
-                      {authMessage.text}
-                    </div>
-                  )}
-                </div>
-              )}
+                <small className="rz-promo-url">www.oildext.online</small>
+              </div>
             </div>
 
-            <div style={{ height: 24 }} />
-
-            {/* LEGACY MEMBER SUBMISSION */}
-
-            <div className="rz-panel" id="legacy-submit-offer">
-              <h3>Member Offer Submission (Legacy)</h3>
-              <p>
-                This existing member form remains separate from public offers.
-                Submissions here are not shown in Published Offers.
-              </p>
-
-              {!user ? (
-                <div className="rz-empty">
-                  Please register or log in to submit a commercial offer.
-                </div>
-              ) : (
-                <>
-                  <p>
-                    Your account role and offer type are separate.
-                    You may submit multiple offers using your account.
-                  </p>
-
-                  <form onSubmit={submitOffer}>
-                    <div className="rz-form-grid">
-
-                      <div className="rz-field">
-                        <label htmlFor="offer_type">Offer Type *</label>
-                        <select
-                          id="offer_type"
-                          name="offer_type"
-                          value={offer.offer_type}
-                          onChange={updateOffer}
-                          required
-                        >
-                          <option value="Seller Offer">Seller Offer</option>
-                          <option value="Buyer Request">Buyer Request</option>
-                        </select>
-                      </div>
-
-                   <div className="rz-field">
-  <label htmlFor="offer_product">Product *</label>
-  <select
-    id="offer_product"
-    name="product_name"
-    value={offer.product_name}
-    onChange={updateOffer}
-    required
-  >
-    {products.map(product => (
-      <option key={product} value={product}>
-        {product}
-      </option>
-    ))}
-  </select>
-</div>
-
-{offer.product_name === 'Other Products' && (
-  <div className="rz-field rz-field-full">
-    <label htmlFor="custom_product">Enter Product Name *</label>
-    <input
-      id="custom_product"
-      type="text"
-      value={customProduct}
-      onChange={event => setCustomProduct(event.target.value)}
-      placeholder="Enter the product name"
-      required
-    />
-  </div>
-)}
-
-<div className="rz-field">
-  <label htmlFor="offer_quantity">
-    Quantity / Volume *
-  </label>
-  <input
-    id="offer_quantity"
-    name="quantity"
-    value={offer.quantity}
-    onChange={updateOffer}
-    placeholder="e.g. 50,000 MT per month"
-    required
-  />
-</div>
-
-                      <div className="rz-field rz-field-full">
-                        <label htmlFor="attachment">
-                          Supporting Document (Optional)
-                        </label>
-                        <input
-                          id="attachment"
-                          type="file"
-                          accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
-                          onChange={event => {
-                            setAttachment(
-                              event.target.files?.[0] || null
-                            )
-                          }}
-                        />
-                        <small>
-                          Accepted formats: PDF, JPG, JPEG, PNG and WEBP.
-                          Maximum size: 10 MB. Files are private and are not
-                          displayed in public offers.
-                        </small>
-                      </div>
-
-                      <div className="rz-field rz-field-full">
-                        <label className="rz-terms">
-                          <input
-                            type="checkbox"
-                            name="terms_accepted"
-                            checked={offer.terms_accepted}
-                            onChange={updateOffer}
-                            required
-                          />
-                          <span>
-                            I confirm that the information submitted is
-                            accurate to the best of my knowledge and I accept
-                            the disclaimer below.
-                          </span>
-                        </label>
-                      </div>
-
-                      <div className="rz-field rz-field-full">
-                        <button
-                          className="rz-btn rz-btn-gold rz-submit"
-                          type="submit"
-                          disabled={loadingSubmit}
-                        >
-                          {loadingSubmit
-                            ? 'Submitting...'
-                            : <>Submit Offer <Send size={15} /></>}
-                        </button>
-                      </div>
-
-                    </div>
-
-                    {offerMessage && (
-                      <div
-                        className={`rz-message ${
-                          offerMessage.type === 'success'
-                            ? 'rz-success'
-                            : 'rz-error'
-                        }`}
-                        role="status"
-                      >
-                        {offerMessage.text}
-                      </div>
-                    )}
-                  </form>
-                </>
-              )}
-            </div>
 
           </div>
         </section>
