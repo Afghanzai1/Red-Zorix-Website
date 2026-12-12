@@ -1,10 +1,10 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import {
-    Instagram,
+  Instagram,
   Linkedin,
   Facebook,
-  X,
+  Twitter,
   Music,
   ArrowRight,
   ShieldCheck,
