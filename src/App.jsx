@@ -921,12 +921,7 @@ function App() {
               </div>
             </div>
 
-          </div>
-        </section>
-
-        {/* ABOUT RED ZORIX */}
-
-        <section className="rz-section rz-section-white" id="about">
+              <section className="rz-section rz-section-white" id="about">
           <div className="rz-container">
 
             <div className="rz-section-head">
@@ -983,6 +978,55 @@ function App() {
               </div>
 
             </div>
+
+            <div className="rz-panel" style={{ marginTop: 30 }}>
+              <h3>Company Documents</h3>
+              <div className="rz-table-scroll">
+                <table className="rz-table">
+                  <thead>
+                    <tr>
+                      <th>Document</th>
+                      <th>Open</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>CEO Message</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/CEO_Message.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Corporate Policy (Draft)</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Policy.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Privacy & Terms</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Privacy_Terms.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Management Capabilities</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Management_Capabilities.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>300 Q&A</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/QA_300.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Corporate Profile</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Profile.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Professional Framework</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Professional_Framework.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Visual Messages</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Visual_Messages.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
           </div>
         </section>
 
