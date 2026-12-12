@@ -1605,7 +1605,16 @@ function App() {
                 commercial analysis for international oil market participants.
               </p>
             </div>
+            <div className="rz-section-head">
+              <div className="rz-kicker">Oil Market Intelligence</div>
+              <h2>Oil Market News & Analysis</h2>
+              <p>
+                Market developments, oil industry information and
+                commercial analysis for international oil market participants.
+              </p>
+            </div>
 
+            <a className="rz-btn rz-btn-outline" href="https://oilprice.com" target="_blank" rel="noopener noreferrer">Oilprice.com ↗</a>
             <HomeNewsStrip />
 
             <div className="rz-panel">
