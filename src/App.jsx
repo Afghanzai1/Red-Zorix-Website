@@ -1000,109 +1000,79 @@ function App() {
                     No published offers are currently available for this selection.
                   </div>
                 ) : (
-                  <div className="rz-offer-list">
-                    {filteredOffers.map(item => (
-                      <article
-                        key={item.offer_reference}
-                        className={`rz-offer-card ${item.status === 'EXPIRED' ? 'rz-row-expired' : ''}`}
-                      >
-                        <header className="rz-offer-card-head">
-                          <div className="rz-offer-line">
-                            <strong className="rz-offer-ref">{item.offer_reference}</strong>
-                            <span className="rz-role">{item.role}</span>
-                          </div>
-                          <div className="rz-offer-line">
-                            <span className="rz-offer-date">{formatDate(item.issued_at)}</span>
-                            <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
-                              {item.status}
-                            </span>
-                          </div>
-                        </header>
+                  <>
+                  {copyFeedback && (
+                    <div className={`rz-copy-feedback ${copyFeedback.type} rz-copy-banner`} role="status">
+                      {copyFeedback.text}
+                    </div>
+                  )}
 
-                        <div className="rz-offer-body">
-                          <div className="rz-offer-product">{item.product_name}</div>
-
-                          <div className="rz-offer-row">
-                            <span>Quantity (MT)</span>
-                            <strong>{item.quantity}</strong>
-                          </div>
-
-                          <div className="rz-offer-row">
-                            <span>Price (USD/MT)</span>
-                            <strong className="rz-offer-price">{item.price || 'On request'}</strong>
-                          </div>
-
-                          <div className="rz-offer-row">
-                            <span>Delivery Location</span>
-                            <strong className="rz-offer-place">
-                              <MapPin size={13} aria-hidden="true" />
-                              {item.delivery_location}
-                            </strong>
-                          </div>
-                        </div>
-
-                        <footer className="rz-offer-actions">
-                          <button
-                            className="rz-copy-btn"
-                            type="button"
-                            onClick={() => copyOfferDetails(item)}
+                  <div className="rz-table-scroll">
+                    <table className="rz-table rz-compact-table">
+                      <thead>
+                        <tr>
+                          <th>Ref / Date</th>
+                          <th>Type</th>
+                          <th>Product</th>
+                          <th>Qty (MT)</th>
+                          <th>Price (USD/MT)</th>
+                          <th className="rz-hide-sm">Location</th>
+                          <th className="rz-hide-sm">Expiry</th>
+                          <th>Status</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredOffers.map(item => (
+                          <tr
+                            key={item.offer_reference}
+                            className={item.status === 'EXPIRED' ? 'rz-row-expired' : ''}
                           >
-                            <Copy size={13} /> Copy Offer Details
-                          </button>
-
-                          <a
-                            className="rz-whatsapp-link"
-                            href={buildWhatsAppInquiryUrl(item.offer_reference)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <MessageCircle size={13} /> WhatsApp Inquiry
-                          </a>
-                        </footer>
-
-                        {copyFeedback?.reference === item.offer_reference && (
-                          <div
-                            className={`rz-copy-feedback ${copyFeedback.type}`}
-                            role="status"
-                          >
-                            {copyFeedback.text}
-                          </div>
-                        )}
-
-                        <details className="rz-offer-details">
-                          <summary>View Details</summary>
-                          <div className="rz-detail-card">
-                            <div className="rz-detail-head">
-                              <span className="rz-role">{item.role}</span>
+                            <td className="rz-ref-cell">
+                              <strong>{item.offer_reference}</strong>
+                              <span className="rz-sub">{formatDate(item.issued_at)}</span>
+                            </td>
+                            <td>{item.role}</td>
+                            <td className="rz-product-cell">{item.product_name}</td>
+                            <td>{item.quantity}</td>
+                            <td className="rz-price-cell">{item.price || 'On request'}</td>
+                            <td className="rz-hide-sm">{item.delivery_location}</td>
+                            <td className="rz-hide-sm">{formatDate(item.expires_at)}</td>
+                            <td>
                               <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
                                 {item.status}
                               </span>
-                            </div>
-                            <h4 className="rz-detail-product">{item.product_name}</h4>
-                            <table className="rz-detail-table">
-                              <thead>
-                                <tr>
-                                  <th>مشخصات</th>
-                                  <th>معلومات</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                <tr><td>Quantity</td><td>{item.quantity}</td></tr>
-                                <tr><td>Price</td><td>{item.price || 'On request'}</td></tr>
-                                <tr><td>Delivery Location</td><td>{item.delivery_location}</td></tr>
-                                <tr><td>Issue Date</td><td>{formatDate(item.issued_at)}</td></tr>
-                                <tr><td>Expiry Date</td><td>{formatDate(item.expires_at)}</td></tr>
-                                <tr><td>Offer Reference</td><td>{item.offer_reference}</td></tr>
-                              </tbody>
-                            </table>
-                          </div>
-                        </details>
-                      </article>
-                    ))}
+                            </td>
+                            <td className="rz-act-cell">
+                              <button
+                                className="rz-icon-btn"
+                                type="button"
+                                title="Copy Offer Details"
+                                aria-label="Copy Offer Details"
+                                onClick={() => copyOfferDetails(item)}
+                              >
+                                <Copy size={14} />
+                              </button>
+                              <a
+                                className="rz-icon-btn rz-icon-wa"
+                                href={buildWhatsAppInquiryUrl(item.offer_reference)}
+                                target="_blank"
+                                rel="noreferrer"
+                                title="WhatsApp Inquiry"
+                                aria-label="WhatsApp Inquiry"
+                              >
+                                <MessageCircle size={14} />
+                              </a>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
+                  </>
                 )}
 
-                   {totalOfferPages >= 1 && !loadingOffers && (
+                {totalOfferPages >= 1 && !loadingOffers && (
                   <div className="rz-offer-pagination">
                     <span>
                       Page {offerPage} of {totalOfferPages}
