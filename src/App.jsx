@@ -1594,7 +1594,7 @@ function App() {
 
         {/* NEWS AND ANALYSIS */}
 
-        <section className="rz-section rz-section-white" id="news">
+                <section className="rz-section rz-section-white" id="news">
           <div className="rz-container">
 
             <div className="rz-section-head">
@@ -1605,16 +1605,9 @@ function App() {
                 commercial analysis for international oil market participants.
               </p>
             </div>
-            <div className="rz-section-head">
-              <div className="rz-kicker">Oil Market Intelligence</div>
-              <h2>Oil Market News & Analysis</h2>
-              <p>
-                Market developments, oil industry information and
-                commercial analysis for international oil market participants.
-              </p>
-            </div>
 
-            <a className="rz-btn rz-btn-outline" href="https://oilprice.com" target="_blank" rel="noopener noreferrer">Oilprice.com ↗</a>
+            <a href="https://oilprice.com" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', padding: '10px 18px', border: '1px solid #c49a45', borderRadius: 999, color: '#0f2a44', fontWeight: 700, textDecoration: 'none', marginBottom: 24 }}>Oilprice.com ↗</a>
+
             <HomeNewsStrip />
 
             <div className="rz-panel">
