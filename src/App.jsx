@@ -1,7 +1,11 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  Instagram، Linkedin، Facebook، X، Music,
+    Instagram,
+  Linkedin,
+  Facebook,
+  X,
+  Music,
   ArrowRight,
   ShieldCheck,
   Globe2,
