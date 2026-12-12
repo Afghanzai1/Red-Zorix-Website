@@ -1,4 +1,5 @@
 
+
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -149,6 +150,94 @@ const copyToClipboard = async text => {
   if (!copied) {
     throw new Error('Clipboard copy was not accepted by the browser.')
   }
+}
+
+function TradingViewChart() {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    el.innerHTML = ''
+
+    const container = document.createElement('div')
+    container.className = 'tradingview-widget-container'
+
+    const widget = document.createElement('div')
+    widget.className = 'tradingview-widget-container__widget'
+    container.appendChild(widget)
+
+    const script = document.createElement('script')
+    script.type = 'text/javascript'
+    script.async = true
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js'
+    script.innerHTML = JSON.stringify({
+      symbol: 'TVC:UKOIL',
+      interval: 'D',
+      width: '100%',
+      height: 400,
+      theme: 'light',
+      style: '1',
+      locale: 'en',
+      allow_symbol_change: true,
+    })
+    container.appendChild(script)
+    el.appendChild(container)
+
+    return () => {
+      el.innerHTML = ''
+    }
+  }, [])
+
+  return <div ref={ref} className="rz-chart-wrap" />
+}
+
+const SUPABASE_URL = 'https://fbimlpvkgtgpuudwxype.supabase.co'
+const SUPABASE_KEY = 'sb_publishable_Mvff6H_uf0YjuOur0SjqpQ_jp_wjfvS'
+const NEWS_URL = 'https://news.redzorix.com'
+
+function HomeNewsStrip() {
+  const [items, setItems] = useState([])
+
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${SUPABASE_URL}/rest/v1/posts?select=id,kind,title,created_at&order=created_at.desc&limit=3`, {
+      headers: { apikey: SUPABASE_KEY },
+    })
+      .then(res => (res.ok ? res.json() : []))
+      .then(data => {
+        if (!cancelled) setItems(Array.isArray(data) ? data : [])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return (
+    <section className="rz-section rz-home-news" aria-label="Latest oil market updates">
+      <div className="rz-container">
+        <div className="rz-panel">
+          <div className="rz-home-news-head">
+            <h3>Latest Oil Market Updates</h3>
+            <a href={NEWS_URL} target="_blank" rel="noopener noreferrer">All news ↗</a>
+          </div>
+          {items.length === 0 ? (
+            <p className="rz-home-news-empty">No updates yet.</p>
+          ) : (
+            <ul className="rz-home-news-list">
+              {items.map(item => (
+                <li key={item.id}>
+                  <span className="rz-home-news-tag">{item.kind}</span>
+                  <a href={NEWS_URL} target="_blank" rel="noopener noreferrer">{item.title}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </section>
+  )
 }
 
 function App() {
@@ -837,6 +926,8 @@ function App() {
 
         {/* ABOUT RED ZORIX */}
 
+        <HomeNewsStrip />
+
         <section className="rz-section rz-section-white" id="about">
           <div className="rz-container">
 
@@ -1504,6 +1595,10 @@ function App() {
               </div>
             </div>
 
+
+          </div>
+        </section>
+
         {/* NEWS AND ANALYSIS */}
 
         <section className="rz-section rz-section-white" id="news">
@@ -1542,46 +1637,6 @@ function App() {
             <div className="rz-panel">
               <h3>Live Oil Price Chart (Brent)</h3>
               <TradingViewChart />
-            </div>
-
-          </div>
-        </section>
-          </div>
-        </section>
-
-        {/* NEWS AND ANALYSIS */}
-
-        <section className="rz-section rz-section-white" id="news">
-          <div className="rz-container">
-
-            <div className="rz-section-head">
-              <div className="rz-kicker">Oil Market Intelligence</div>
-              <h2>Oil Market News & Analysis</h2>
-              <p>
-                Market developments, oil industry information and
-                commercial analysis for international oil market participants.
-              </p>
-            </div>
-
-            <div className="rz-panel">
-              <h3>Market News & Commercial Analysis</h3>
-
-              <p>
-                This section is reserved for oil market news, market
-                developments, supply and demand information, price-related
-                developments and independent commercial analysis.
-              </p>
-
-              <p>
-                News reports and Red Zorix analysis will be presented
-                separately so that sourced information is not confused
-                with our own commercial assessment.
-              </p>
-
-              <p>
-                Market analysis is informational and does not constitute
-                a guaranteed price forecast or investment recommendation.
-              </p>
             </div>
 
           </div>
@@ -1879,4 +1934,3 @@ function App() {
 }
 
 export default App
-
