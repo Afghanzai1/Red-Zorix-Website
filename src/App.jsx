@@ -920,7 +920,10 @@ function App() {
                 </div>
               </div>
             </div>
+                      </div>
+        </section>
 
+        {/* ABOUT RED ZORIX */}
               <section className="rz-section rz-section-white" id="about">
           <div className="rz-container">
 
