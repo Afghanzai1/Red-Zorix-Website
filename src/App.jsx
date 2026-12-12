@@ -22,7 +22,7 @@ import {
   Copy,
   MessageCircle
 } from 'lucide-react'
-import './rz-updates.css'
+
 
 const API = '/api'
 
