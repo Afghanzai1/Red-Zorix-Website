@@ -1901,7 +1901,7 @@ function App() {
               All rights reserved.
             </span>
             <a
-              href="https://redzorix.com"
+              href="https://redzorix.site"
               target="_blank"
               rel="noreferrer"
             >
