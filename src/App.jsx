@@ -1,5 +1,4 @@
 
-
 import React, { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -215,9 +214,7 @@ function HomeNewsStrip() {
   }, [])
 
   return (
-    <section className="rz-section rz-home-news" aria-label="Latest oil market updates">
-      <div className="rz-container">
-        <div className="rz-panel">
+    <div className="rz-panel rz-home-news">
           <div className="rz-home-news-head">
             <h3>Latest Oil Market Updates</h3>
             <a href={NEWS_URL} target="_blank" rel="noopener noreferrer">All news ↗</a>
@@ -234,9 +231,7 @@ function HomeNewsStrip() {
               ))}
             </ul>
           )}
-        </div>
-      </div>
-    </section>
+    </div>
   )
 }
 
@@ -926,8 +921,6 @@ function App() {
 
         {/* ABOUT RED ZORIX */}
 
-        <HomeNewsStrip />
-
         <section className="rz-section rz-section-white" id="about">
           <div className="rz-container">
 
@@ -1613,26 +1606,7 @@ function App() {
               </p>
             </div>
 
-            <div className="rz-panel">
-              <h3>Market News & Commercial Analysis</h3>
-
-              <p>
-                This section is reserved for oil market news, market
-                developments, supply and demand information, price-related
-                developments and independent commercial analysis.
-              </p>
-
-              <p>
-                News reports and Red Zorix analysis will be presented
-                separately so that sourced information is not confused
-                with our own commercial assessment.
-              </p>
-
-              <p>
-                Market analysis is informational and does not constitute
-                a guaranteed price forecast or investment recommendation.
-              </p>
-            </div>
+            <HomeNewsStrip />
 
             <div className="rz-panel">
               <h3>Live Oil Price Chart (Brent)</h3>
