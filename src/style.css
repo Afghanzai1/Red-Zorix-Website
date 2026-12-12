@@ -59,7 +59,7 @@ button {
 
 .rz-site {
   width: 100%;
-  overflow: hidden;
+    overflow-x: clip;
   background: #fff;
 }
 
