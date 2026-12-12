@@ -1504,7 +1504,48 @@ function App() {
               </div>
             </div>
 
+        {/* NEWS AND ANALYSIS */}
 
+        <section className="rz-section rz-section-white" id="news">
+          <div className="rz-container">
+
+            <div className="rz-section-head">
+              <div className="rz-kicker">Oil Market Intelligence</div>
+              <h2>Oil Market News & Analysis</h2>
+              <p>
+                Market developments, oil industry information and
+                commercial analysis for international oil market participants.
+              </p>
+            </div>
+
+            <div className="rz-panel">
+              <h3>Market News & Commercial Analysis</h3>
+
+              <p>
+                This section is reserved for oil market news, market
+                developments, supply and demand information, price-related
+                developments and independent commercial analysis.
+              </p>
+
+              <p>
+                News reports and Red Zorix analysis will be presented
+                separately so that sourced information is not confused
+                with our own commercial assessment.
+              </p>
+
+              <p>
+                Market analysis is informational and does not constitute
+                a guaranteed price forecast or investment recommendation.
+              </p>
+            </div>
+
+            <div className="rz-panel">
+              <h3>Live Oil Price Chart (Brent)</h3>
+              <TradingViewChart />
+            </div>
+
+          </div>
+        </section>
           </div>
         </section>
 
