@@ -28,7 +28,7 @@ const API = '/api'
 
 const ACADEMY_URL = 'https://rzoilacademy.store'
 const OILDEXT_URL = 'https://oildext.online'
-const REDZORIX_SITE_URL = 'https://redzorix.site'
+const REDZORIX_ONLINE_URL = 'https://redzorix.com'
 
 const COMPANY_WHATSAPP_NUMBER = '971585279898'
 const COMPANY_WHATSAPP_DISPLAY = '+971585279898'
