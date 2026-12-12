@@ -1785,7 +1785,7 @@ function App() {
             <div className="rz-site-link">
               <Globe2 size={18} />
               <a href={REDZORIX_ONLINE_URL} target="_blank" rel="noreferrer">
-                {REDZORIX_SITE_URL}
+                {REDZORIX_ONLINE_URL}
               </a>
             </div>
 
