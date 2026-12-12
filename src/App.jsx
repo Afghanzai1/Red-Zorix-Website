@@ -47,7 +47,6 @@ const products = [
   'Urea 46%',
   'Bitumen',
   'LPG',
-  'LNG',
   'Other Products'
 ]
 
@@ -63,7 +62,6 @@ const productButtons = [
   'Urea 46%',
   'Bitumen',
   'LPG',
-  'LNG',
   'Other Products'
 ]
 
