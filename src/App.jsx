@@ -804,7 +804,7 @@ function App() {
         <div className="rz-container rz-nav">
 
           <a className="rz-brand" href="#home" onClick={closeMenu}>
-            <span className="rz-mark">RZ</span>
+          <img src="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg" alt="Red Zorix" style={{ height: 44, width: 'auto' }} />
             <span>
               <strong>RED ZORIX</strong>
               <small>OIL TRADING LLC</small>
