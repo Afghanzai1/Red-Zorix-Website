@@ -1,4 +1,5 @@
 
+
 import React, { useEffect, useRef, useState } from 'react'
 import {
   Instagram,
@@ -274,7 +275,12 @@ function App() {
   const [myOffers, setMyOffers] = useState([])
   const [loadingMyOffers, setLoadingMyOffers] = useState(false)
 
-  const closeMenu = () => setMobileMenuOpen(false)
+  const [showAboutUs, setShowAboutUs] = useState(false)
+
+  const closeMenu = () => {
+    setMobileMenuOpen(false)
+    setShowAboutUs(false)
+  }
 
   const openPublicOfferForm = () => {
     setPublicOfferMessage(null)
@@ -843,6 +849,20 @@ function App() {
             <a href="#news" onClick={closeMenu}>
               News & Analysis
             </a>
+            <a
+              href="#about-us"
+              onClick={event => {
+                event.preventDefault()
+                closeMenu()
+                setShowAboutUs(true)
+                window.scrollTo(0, 0)
+              }}
+            >
+              About Us
+            </a>
+            <a href="#contact" onClick={closeMenu}>
+              Contact Us
+            </a>
             <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
               Oil Academy
             </a>
@@ -855,6 +875,9 @@ function App() {
       </header>
 
       <main>
+
+        {!showAboutUs && (
+          <>
 
         {/* HOME */}
 
@@ -920,10 +943,12 @@ function App() {
                 </div>
               </div>
             </div>
-                      </div>
+
+          </div>
         </section>
 
         {/* ABOUT RED ZORIX */}
+
               <section className="rz-section rz-section-white" id="about">
           <div className="rz-container">
 
@@ -982,53 +1007,6 @@ function App() {
 
             </div>
 
-            <div className="rz-panel" style={{ marginTop: 30 }}>
-              <h3>Company Documents</h3>
-              <div className="rz-table-scroll">
-                <table className="rz-table">
-                  <thead>
-                    <tr>
-                      <th>Document</th>
-                      <th>Open</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>CEO Message</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/CEO_Message.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                    <tr>
-                      <td>Corporate Policy (Draft)</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Policy.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                    <tr>
-                      <td>Privacy & Terms</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Privacy_Terms.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                    <tr>
-                      <td>Management Capabilities</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Management_Capabilities.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                    <tr>
-                      <td>300 Q&A</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/QA_300.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                    <tr>
-                      <td>Corporate Profile</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Profile.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                    <tr>
-                      <td>Professional Framework</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Professional_Framework.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                    <tr>
-                      <td>Visual Messages</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Visual_Messages.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
 
           </div>
         </section>
@@ -1921,6 +1899,76 @@ function App() {
 
           </div>
         </section>
+
+
+          </>
+        )}
+
+        {showAboutUs && (
+          <>
+            <section className="rz-section rz-section-white" id="about-us">
+              <div className="rz-container">
+                <div className="rz-section-head">
+                  <div className="rz-kicker">About Us</div>
+                  <h2>Company Documents</h2>
+                  <p>Official company profile, policies and reference documents of RED ZORIX OIL TRADING LLC.</p>
+                </div>
+              </div>
+            </section>
+
+        <section className="rz-section" id="documents">
+          <div className="rz-container">
+            <div className="rz-panel">
+              <h3>Company Documents</h3>
+              <div className="rz-table-scroll">
+                <table className="rz-table">
+                  <thead>
+                    <tr>
+                      <th>Document</th>
+                      <th>Open</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>CEO Message</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/CEO_Message.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Corporate Policy (Draft)</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Policy.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Privacy & Terms</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Privacy_Terms.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Management Capabilities</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Management_Capabilities.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>300 Q&A</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/QA_300.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Corporate Profile</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Profile.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Professional Framework</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Professional_Framework.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                    <tr>
+                      <td>Visual Messages</td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Visual_Messages.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+          </>
+        )}
 
       </main>
 
