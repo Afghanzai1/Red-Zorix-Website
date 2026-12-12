@@ -1880,11 +1880,3 @@ function App() {
 
 export default App
 
-.rz-chart-wrap { min-height: 400px; width: 100%; }
-.rz-home-news-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.rz-home-news-list { list-style: none; padding: 0; margin: 12px 0 0; }
-.rz-home-news-list li { padding: 8px 0; border-bottom: 1px solid #e5e7eb; }
-.rz-home-news-list a { color: inherit; text-decoration: none; }
-.rz-home-news-list a:hover { text-decoration: underline; }
-.rz-home-news-tag { display: inline-block; font-size: 12px; margin-inline-end: 8px; padding: 2px 8px; border-radius: 4px; background: #eef1f5; }
-.rz-home-news-empty { margin: 12px 0 0; color: #5a6270; }
