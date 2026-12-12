@@ -1839,7 +1839,7 @@ function App() {
                 <a href="https://www.instagram.com/redzorix" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Instagram size={20} /></a>
                 <a href="https://www.linkedin.com/in/afghanzaii" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin size={20} /></a>
                 <a href="https://www.facebook.com/share/1S2HnPBJXx/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Facebook size={20} /></a>
-                <a href="https://x.com/redzorix" target="_blank" rel="noopener noreferrer" aria-label="X"><X size={20} /></a>
+<a href="https://x.com/redzorix" target="_blank" rel="noopener noreferrer" aria-label="X"><Twitter size={20} /></a>
               </div>
               <div className="rz-contact-panel">
                 <h3>Discuss a Commercial Requirement</h3>
