@@ -20,7 +20,8 @@ import {
   UserPlus,
   Filter,
   Copy,
-  MessageCircle
+  MessageCircle,
+  MapPin
 } from 'lucide-react'
 
 const API = '/api'
@@ -1001,107 +1002,105 @@ function App() {
                     No published offers are currently available for this selection.
                   </div>
                 ) : (
-                  <div className="rz-table-scroll">
-                    <table className="rz-table rz-offers-table">
-                      <thead>
-                        <tr>
-                          <th>Reference / Issue Date</th>
-                          <th>Type</th>
-                          <th>Product</th>
-                          <th>Quantity (MT)</th>
-                          <th>Price (USD/MT)</th>
-                          <th className="rz-hide-sm">Delivery Location</th>
-                          <th className="rz-hide-sm">Expiry Date</th>
-                          <th>Status</th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
+                  <div className="rz-offer-list">
+                    {filteredOffers.map(item => (
+                      <article
+                        key={item.offer_reference}
+                        className={`rz-offer-card ${item.status === 'EXPIRED' ? 'rz-row-expired' : ''}`}
+                      >
+                        <header className="rz-offer-card-head">
+                          <div className="rz-offer-line">
+                            <strong className="rz-offer-ref">{item.offer_reference}</strong>
+                            <span className="rz-role">{item.role}</span>
+                          </div>
+                          <div className="rz-offer-line">
+                            <span className="rz-offer-date">{formatDate(item.issued_at)}</span>
+                            <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
+                              {item.status}
+                            </span>
+                          </div>
+                        </header>
 
-                      <tbody>
-                        {filteredOffers.map(item => (
-                          <tr
-                            key={item.offer_reference}
-                            className={item.status === 'EXPIRED' ? 'rz-row-expired' : ''}
+                        <div className="rz-offer-body">
+                          <div className="rz-offer-product">{item.product_name}</div>
+
+                          <div className="rz-offer-row">
+                            <span>Quantity (MT)</span>
+                            <strong>{item.quantity}</strong>
+                          </div>
+
+                          <div className="rz-offer-row">
+                            <span>Price (USD/MT)</span>
+                            <strong className="rz-offer-price">{item.price || 'On request'}</strong>
+                          </div>
+
+                          <div className="rz-offer-row">
+                            <span>Delivery Location</span>
+                            <strong className="rz-offer-place">
+                              <MapPin size={13} aria-hidden="true" />
+                              {item.delivery_location}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <footer className="rz-offer-actions">
+                          <button
+                            className="rz-copy-btn"
+                            type="button"
+                            onClick={() => copyOfferDetails(item)}
                           >
-                            <td className="rz-ref-cell">
-                              <strong>{item.offer_reference}</strong>
-                              <span className="rz-sub">{formatDate(item.issued_at)}</span>
-                            </td>
-                            <td>
-                              <span className="rz-role">
-                                {item.role}
-                              </span>
-                            </td>
-                            <td>{item.product_name}</td>
-                            <td>{item.quantity}</td>
-                            <td className="rz-price-cell">{item.price || 'On request'}</td>
-                            <td className="rz-hide-sm">{item.delivery_location}</td>
-                            <td className="rz-hide-sm">{formatDate(item.expires_at)}</td>
-                            <td>
+                            <Copy size={13} /> Copy Offer Details
+                          </button>
+
+                          <a
+                            className="rz-whatsapp-link"
+                            href={buildWhatsAppInquiryUrl(item.offer_reference)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <MessageCircle size={13} /> WhatsApp Inquiry
+                          </a>
+                        </footer>
+
+                        {copyFeedback?.reference === item.offer_reference && (
+                          <div
+                            className={`rz-copy-feedback ${copyFeedback.type}`}
+                            role="status"
+                          >
+                            {copyFeedback.text}
+                          </div>
+                        )}
+
+                        <details className="rz-offer-details">
+                          <summary>View Details</summary>
+                          <div className="rz-detail-card">
+                            <div className="rz-detail-head">
+                              <span className="rz-role">{item.role}</span>
                               <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
                                 {item.status}
                               </span>
-                            </td>
-                            <td className="rz-actions-cell">
-                              <a
-                                className="rz-whatsapp-link"
-                                href={buildWhatsAppInquiryUrl(item.offer_reference)}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                <MessageCircle size={13} /> WhatsApp Inquiry
-                              </a>
-
-                              <button
-                                className="rz-copy-btn"
-                                type="button"
-                                onClick={() => copyOfferDetails(item)}
-                              >
-                                <Copy size={14} /> Copy Offer Details
-                              </button>
-
-                              {copyFeedback?.reference === item.offer_reference && (
-                                <div
-                                  className={`rz-copy-feedback ${copyFeedback.type}`}
-                                  role="status"
-                                >
-                                  {copyFeedback.text}
-                                </div>
-                              )}
-
-                              <details className="rz-offer-details">
-                                <summary>View Details</summary>
-                                <div className="rz-detail-card">
-                                  <div className="rz-detail-head">
-                                    <span className="rz-role">{item.role}</span>
-                                    <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
-                                      {item.status}
-                                    </span>
-                                  </div>
-                                  <h4 className="rz-detail-product">{item.product_name}</h4>
-                                  <table className="rz-detail-table">
-                                    <thead>
-                                      <tr>
-                                        <th>مشخصات</th>
-                                        <th>معلومات</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      <tr><td>Quantity</td><td>{item.quantity}</td></tr>
-                                      <tr><td>Price</td><td>{item.price || 'On request'}</td></tr>
-                                      <tr><td>Delivery Location</td><td>{item.delivery_location}</td></tr>
-                                      <tr><td>Issue Date</td><td>{formatDate(item.issued_at)}</td></tr>
-                                      <tr><td>Expiry Date</td><td>{formatDate(item.expires_at)}</td></tr>
-                                      <tr><td>Offer Reference</td><td>{item.offer_reference}</td></tr>
-                                    </tbody>
-                                  </table>
-                                </div>
-                              </details>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                            </div>
+                            <h4 className="rz-detail-product">{item.product_name}</h4>
+                            <table className="rz-detail-table">
+                              <thead>
+                                <tr>
+                                  <th>مشخصات</th>
+                                  <th>معلومات</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr><td>Quantity</td><td>{item.quantity}</td></tr>
+                                <tr><td>Price</td><td>{item.price || 'On request'}</td></tr>
+                                <tr><td>Delivery Location</td><td>{item.delivery_location}</td></tr>
+                                <tr><td>Issue Date</td><td>{formatDate(item.issued_at)}</td></tr>
+                                <tr><td>Expiry Date</td><td>{formatDate(item.expires_at)}</td></tr>
+                                <tr><td>Offer Reference</td><td>{item.offer_reference}</td></tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </details>
+                      </article>
+                    ))}
                   </div>
                 )}
 
@@ -1512,7 +1511,7 @@ function App() {
               <div className="rz-oildext-promo">
                 <h3>Join OILDEXT – Get Your Oil Business Listed</h3>
 
-                <p>
+                <p dir="rtl" lang="fa">
                   اگر می‌خواهید نام شرکت، آدرس، لینک وب‌سایت و شماره واتس‌اپ شما به‌عنوان فعال در تجارت نفت در پلتفرم OILDEXT ثبت و منتشر شود، از طریق لینک زیر ثبت‌نام کنید.
                 </p>
 
