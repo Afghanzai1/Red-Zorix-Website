@@ -1488,7 +1488,7 @@ function App() {
                 <h3>Join OILDEXT – Get Your Oil Business Listed</h3>
 
                 <p dir="rtl" lang="fa">
-                  اگر می‌خواهید نام شرکت، آدرس، لینک وب‌سایت و شماره واتس‌اپ شما به‌عنوان فعال در تجارت نفت در پلتفرم OILDEXT ثبت و منتشر شود، از طریق لینک زیر ثبت‌نام کنید.
+   If you would like your company name, address, website link, and WhatsApp number to be registered and published on the OILDEXT platform as an entity active in the oil trade, please register via the link below.
                 </p>
 
                 <a
