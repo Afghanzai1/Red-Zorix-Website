@@ -1104,12 +1104,20 @@ function App() {
                   </div>
                 )}
 
-                {totalOfferPages > 1 && !loadingOffers && (
+                   {totalOfferPages >= 1 && !loadingOffers && (
                   <div className="rz-offer-pagination">
                     <span>
                       Page {offerPage} of {totalOfferPages}
                     </span>
                     <div>
+                      <button
+                        className="rz-btn rz-btn-outline"
+                        type="button"
+                        disabled={offerPage <= 1}
+                        onClick={() => loadOffers(1)}
+                      >
+                        First
+                      </button>
                       <button
                         className="rz-btn rz-btn-outline"
                         type="button"
