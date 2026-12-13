@@ -999,7 +999,20 @@ function App() {
                 </a>
 
                 <a className="rz-btn rz-btn-outline" href="#contact">
-                  Contact Red Zorix
+                  Contact Us
+                </a>
+
+                <a
+                  className="rz-btn rz-btn-outline"
+                  href="#about-us"
+                  onClick={event => {
+                    event.preventDefault()
+                    closeMenu()
+                    setShowAboutUs(true)
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  About Us
                 </a>
               </div>
             </div>
