@@ -1931,15 +1931,15 @@ function App() {
                   <tbody>
                     <tr>
                       <td>CEO Message</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/CEO_Message.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_CEO_Message_A4.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
                     </tr>
                     <tr>
                       <td>Corporate Policy (Draft)</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Policy.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/RZ_Corporate_Rules_Regulations_Pack_EN_v1.0_DRAFT%202.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
                     </tr>
                     <tr>
                       <td>Privacy & Terms</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Privacy_Terms.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_Website_Policy.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
                     </tr>
                     <tr>
                       <td>Management Capabilities</td>
@@ -1947,19 +1947,19 @@ function App() {
                     </tr>
                     <tr>
                       <td>300 Q&A</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/QA_300.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_Oil_Trading_QA_Slides.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
                     </tr>
                     <tr>
                       <td>Corporate Profile</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Corporate_Profile.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/RedZorix_Company_Profile_Slides_Red_v2.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
                     </tr>
                     <tr>
                       <td>Professional Framework</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Professional_Framework.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Negotiation_17_Factors_Slides.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
                     </tr>
                     <tr>
                       <td>Visual Messages</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Visual_Messages.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_Messages_Summary_with_Cover.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
                     </tr>
                   </tbody>
                 </table>
