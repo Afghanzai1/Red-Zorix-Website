@@ -2064,7 +2064,7 @@ function App() {
                     </tr>
                     <tr>
                       <td>Website Policy (Oct 2026)</td>
-                      <td><button type="button" onClick={() => setPdfView({ title: "Website Policy (Oct 2026)", file: "Red_Zorix_Website_Policy_Oct2026.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Website Policy (Oct 2026)", file: "W%20E%20B%20S%20I%20T%20E%20P%20O%20L%20I%20C%20Y.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                   </tbody>
                 </table>
