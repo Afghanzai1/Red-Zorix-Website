@@ -908,7 +908,15 @@ function App() {
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
-          <a className="rz-brand" href="#home" onClick={closeMenu}>
+          <a
+            className="rz-brand"
+            href="#home"
+            onClick={event => {
+              event.preventDefault()
+              closeMenu()
+              window.scrollTo(0, 0)
+            }}
+          >
           <img src="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg" alt="Red Zorix" style={{ height: 44, width: 'auto' }} />
             <span>
               <strong>RED ZORIX</strong>
