@@ -199,6 +199,99 @@ function TradingViewChart() {
 
 const SUPABASE_URL = 'https://fbimlpvkgtgpuudwxype.supabase.co'
 const SUPABASE_KEY = 'sb_publishable_Mvff6H_uf0YjuOur0SjqpQ_jp_wjfvS'
+const PDF_BASE = 'https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/'
+const PDF_LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+const PDF_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+
+let pdfLibPromise = null
+function loadPdfLib() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib)
+  if (!pdfLibPromise) {
+    pdfLibPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = PDF_LIB_URL
+      script.onload = () => {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_URL
+        resolve(window.pdfjsLib)
+      }
+      script.onerror = () => reject(new Error('pdf.js failed to load'))
+      document.head.appendChild(script)
+    })
+  }
+  return pdfLibPromise
+}
+
+function PdfViewer({ title, file, onClose }) {
+  const containerRef = useRef(null)
+  const [status, setStatus] = useState('loading')
+
+  useEffect(() => {
+    let cancelled = false
+    setStatus('loading')
+    loadPdfLib()
+      .then(async (lib) => {
+        const pdf = await lib.getDocument(PDF_BASE + file).promise
+        const container = containerRef.current
+        if (!container || cancelled) return
+        container.innerHTML = ''
+        const dpr = window.devicePixelRatio || 1
+        const width = Math.max(260, Math.min(container.clientWidth - 16, 900))
+        for (let n = 1; n <= pdf.numPages; n++) {
+          if (cancelled) return
+          const page = await pdf.getPage(n)
+          const base = page.getViewport({ scale: 1 })
+          const viewport = page.getViewport({ scale: (width / base.width) * dpr })
+          const canvas = document.createElement('canvas')
+          canvas.width = viewport.width
+          canvas.height = viewport.height
+          canvas.style.width = width + 'px'
+          canvas.style.height = viewport.height / dpr + 'px'
+          canvas.style.display = 'block'
+          canvas.style.margin = '0 auto 12px'
+          canvas.style.background = '#ffffff'
+          container.appendChild(canvas)
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise
+        }
+        if (!cancelled) setStatus('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [file])
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      style={{
+        position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000,
+        background: 'rgba(8, 20, 35, 0.94)', display: 'flex', flexDirection: 'column',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', color: '#ffffff' }}>
+        <strong style={{ fontSize: 16 }}>{title}</strong>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          style={{ background: '#e1c48b', color: '#10243a', border: 'none', borderRadius: 8, padding: '8px 14px', cursor: 'pointer', fontWeight: 600 }}
+        >
+          Close ✕
+        </button>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '8px 8px 24px' }}>
+        {status === 'loading' && <p style={{ color: '#ffffff', textAlign: 'center' }}>Loading document…</p>}
+        {status === 'error' && <p style={{ color: '#ffffff', textAlign: 'center' }}>This document could not be loaded. Please try again later.</p>}
+        <div ref={containerRef} />
+      </div>
+    </div>
+  )
+}
+
 const NEWS_URL = 'https://news.redzorix.com'
 
 function HomeNewsStrip() {
@@ -276,6 +369,7 @@ function App() {
   const [loadingMyOffers, setLoadingMyOffers] = useState(false)
 
   const [showAboutUs, setShowAboutUs] = useState(false)
+  const [pdfView, setPdfView] = useState(null)
 
   const closeMenu = () => {
     setMobileMenuOpen(false)
@@ -1931,35 +2025,35 @@ function App() {
                   <tbody>
                     <tr>
                       <td>CEO Message</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_CEO_Message_A4.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "CEO Message", file: "Red_Zorix_CEO_Message_A4.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Corporate Policy (Draft)</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/RZ_Corporate_Rules_Regulations_Pack_EN_v1.0_DRAFT%202.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Corporate Policy (Draft)", file: "RZ_Corporate_Rules_Regulations_Pack_EN_v1.0_DRAFT%202.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Privacy & Terms</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_Website_Policy.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Privacy &amp; Terms", file: "Red_Zorix_Website_Policy.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Management Capabilities</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Management_Capabilities.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Management Capabilities", file: "Management_Capabilities.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>300 Q&A</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_Oil_Trading_QA_Slides.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "300 Q&amp;A", file: "Red_Zorix_Oil_Trading_QA_Slides.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Corporate Profile</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/RedZorix_Company_Profile_Slides_Red_v2.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Corporate Profile", file: "RedZorix_Company_Profile_Slides_Red_v2.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Professional Framework</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Negotiation_17_Factors_Slides.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Professional Framework", file: "Negotiation_17_Factors_Slides.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Visual Messages</td>
-                      <td><a href="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/Red_Zorix_Messages_Summary_with_Cover.pdf" target="_blank" rel="noopener noreferrer">View PDF ↗</a></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Visual Messages", file: "Red_Zorix_Messages_Summary_with_Cover.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                   </tbody>
                 </table>
@@ -1967,6 +2061,7 @@ function App() {
             </div>
           </div>
         </section>
+          {pdfView && <PdfViewer title={pdfView.title} file={pdfView.file} onClose={() => setPdfView(null)} />}
           </>
         )}
 
