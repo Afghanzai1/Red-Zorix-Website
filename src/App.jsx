@@ -2002,7 +2002,7 @@ function App() {
           <>
             <section className="rz-section rz-section-white" id="about-us">
               <div className="rz-container" style={{ textAlign: "center" }}>
-                <img src="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg" alt="Red Zorix Oil Trading LLC logo" style={{ maxWidth: 240, width: "100%", height: "auto", margin: "0 auto 24px", display: "block" }} />
+                <img src="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/RZ_Business_Activities.jpg" alt="Red Zorix Oil Trading LLC business activities" style={{ maxWidth: 420, width: "100%", height: "auto", margin: "0 auto 24px", display: "block" }} />
               </div>
               <div className="rz-container">
                 <div className="rz-section-head">
