@@ -107,6 +107,10 @@ const initialPublicOffer = {
   identity_role: 'Buyer',
   country: '',
   email: '',
+  website: '',
+  website_2: '',
+  capacity: '',
+  whatsapp_country: '+971',
   whatsapp: '',
   member_reference_no: '',
   expiry_days: 7,
@@ -133,6 +137,96 @@ const buildOfferDetailsText = item => [
   `Expiry Date: ${formatDate(item.expires_at)}`,
   `Status: ${item.status}`
 ].join('\n')
+
+const COMPANY_EMAIL = 'info@redzorix.com'
+const COMPANY_WEBSITE = 'https://redzorix.com'
+const COMPANY_LOGO_URL = 'https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg'
+
+// Cloudflare Turnstile site key (public). Leave empty to keep the offer form without the check.
+const TURNSTILE_SITE_KEY = ''
+
+// Full offer content plus company identity, so a copied or forwarded confirmation is self-explanatory.
+const buildConfirmationText = details => [
+  'RED ZORIX OIL TRADING LLC',
+  'ENERGY · TRADE · PARTNERSHIP',
+  `Website: ${COMPANY_WEBSITE}`,
+  `Email: ${COMPANY_EMAIL}`,
+  `WhatsApp: ${COMPANY_WHATSAPP_DISPLAY}`,
+  `Logo: ${COMPANY_LOGO_URL}`,
+  '',
+  'OFFER CONFIRMATION',
+  `Offer Reference: ${details.offerReference}`,
+  ...(details.memberReference ? [`Member Reference Number: ${details.memberReference}`] : []),
+  `Offer Type: ${details.offerType}`,
+  `Product: ${details.product}`,
+  `Quantity (MT): ${details.quantity}`,
+  `Price per MT (USD): ${details.price || 'On request'}`,
+  `Delivery Location: ${details.location}`,
+  `Issue Date: ${formatDate(details.issuedAt)}`,
+  `Expiry Date: ${formatDate(details.expiresAt)}`,
+  '',
+  'Thank you for your connection and trust.'
+].join('\n')
+
+const WHATSAPP_COUNTRY_CODES = [
+  { code: '+971', label: 'UAE +971' },
+  { code: '+93', label: 'Afghanistan +93' },
+  { code: '+98', label: 'Iran +98' },
+  { code: '+92', label: 'Pakistan +92' },
+  { code: '+966', label: 'Saudi Arabia +966' },
+  { code: '+974', label: 'Qatar +974' },
+  { code: '+965', label: 'Kuwait +965' },
+  { code: '+968', label: 'Oman +968' },
+  { code: '+973', label: 'Bahrain +973' },
+  { code: '+90', label: 'Turkey +90' },
+  { code: '+91', label: 'India +91' },
+  { code: '+44', label: 'United Kingdom +44' },
+  { code: '+1', label: 'USA / Canada +1' },
+  { code: '+86', label: 'China +86' }
+]
+
+// Joins the chosen country code with the local number, dropping spaces and a leading trunk zero (e.g. 058...).
+const whatsappWithCountryCode = form => {
+  const local = form.whatsapp.replace(/\D/g, '').replace(/^0+/, '')
+  return local ? `${form.whatsapp_country}${local}` : ''
+}
+
+// Turns the CSV export into tab-separated text, so it pastes into a spreadsheet as a table.
+const csvToTsv = csvText => csvText
+  .replace(/^﻿/, '')
+  .trim()
+  .split(/\r?\n/)
+  .map(line => {
+    const cells = []
+    let cell = ''
+    let quoted = false
+
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index]
+
+      if (quoted) {
+        if (character === '"' && line[index + 1] === '"') {
+          cell += '"'
+          index += 1
+        } else if (character === '"') {
+          quoted = false
+        } else {
+          cell += character
+        }
+      } else if (character === '"') {
+        quoted = true
+      } else if (character === ',') {
+        cells.push(cell)
+        cell = ''
+      } else {
+        cell += character
+      }
+    }
+
+    cells.push(cell)
+    return cells.join('\t')
+  })
+  .join('\n')
 
 const copyToClipboard = async text => {
   if (navigator.clipboard && window.isSecureContext) {
@@ -344,6 +438,7 @@ function App() {
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
   const [publicFormOpen, setPublicFormOpen] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const [user, setUser] = useState(null)
@@ -361,10 +456,15 @@ function App() {
   const [offerMessage, setOfferMessage] = useState(null)
   const [publicOfferMessage, setPublicOfferMessage] = useState(null)
   const [copyFeedback, setCopyFeedback] = useState(null)
+  const [confirmationCopied, setConfirmationCopied] = useState(false)
   const publicSubmissionKey = useRef(null)
 
   const [authMode, setAuthMode] = useState('login')
   const [selectedProduct, setSelectedProduct] = useState('All')
+  const [subscribeEmail, setSubscribeEmail] = useState('')
+  const [subscribeConsent, setSubscribeConsent] = useState(false)
+  const [subscribing, setSubscribing] = useState(false)
+  const [subscribeMessage, setSubscribeMessage] = useState(null)
   const [myOffers, setMyOffers] = useState([])
   const [loadingMyOffers, setLoadingMyOffers] = useState(false)
 
@@ -385,6 +485,88 @@ function App() {
         block: 'start'
       })
     })
+  }
+
+  // Renders the Turnstile check on the offer form. Does nothing until TURNSTILE_SITE_KEY is set.
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || !publicFormOpen) return undefined
+
+    const renderWidget = () => {
+      const target = document.getElementById('rz-turnstile')
+      if (!target || !window.turnstile || target.childElementCount > 0) return
+
+      window.turnstile.render(target, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: token => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken('')
+      })
+    }
+
+    if (window.turnstile) {
+      renderWidget()
+      return undefined
+    }
+
+    let script = document.querySelector('script[data-turnstile]')
+    if (!script) {
+      script = document.createElement('script')
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+      script.async = true
+      script.dataset.turnstile = 'true'
+      document.head.appendChild(script)
+    }
+
+    script.addEventListener('load', renderWidget)
+    return () => script.removeEventListener('load', renderWidget)
+  }, [publicFormOpen])
+
+  const offersCsvUrl = () => {
+    const params = new URLSearchParams()
+    if (selectedProduct !== 'All') params.set('product', selectedProduct)
+    return `${API}/public-offers/export.csv?${params}`
+  }
+
+  // Copies all active offers (for the selected product) as a table that pastes into Excel or Google Sheets.
+  const copyOffersTable = async () => {
+    try {
+      const response = await fetch(offersCsvUrl(), { cache: 'no-store', credentials: 'omit' })
+      if (!response.ok) throw new Error('Could not load the offers table.')
+      await copyToClipboard(csvToTsv(await response.text()))
+      setCopyFeedback({
+        reference: 'table',
+        type: 'success',
+        text: 'The offers table was copied. Paste it into Excel or Google Sheets.'
+      })
+    } catch (error) {
+      setCopyFeedback({ reference: 'table', type: 'error', text: error.message })
+    }
+  }
+
+  const subscribeToDigest = async event => {
+    event.preventDefault()
+    setSubscribeMessage(null)
+    setSubscribing(true)
+
+    try {
+      const response = await fetch(`${API}/public-offers/subscribe`, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: subscribeEmail, consent: subscribeConsent })
+      })
+      const result = await response.json().catch(() => ({}))
+
+      if (!response.ok) throw new Error(result.error || 'Subscription failed.')
+
+      setSubscribeMessage({ type: 'success', text: result.message })
+      setSubscribeEmail('')
+      setSubscribeConsent(false)
+    } catch (error) {
+      setSubscribeMessage({ type: 'error', text: error.message || 'Subscription failed.' })
+    } finally {
+      setSubscribing(false)
+    }
   }
 
   const loadOffers = async (page = offerPage, product = selectedProduct) => {
@@ -781,6 +963,14 @@ function App() {
       }
     }
 
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setPublicOfferMessage({
+        type: 'error',
+        text: 'Please complete the verification check before submitting.'
+      })
+      return
+    }
+
     setLoadingPublicSubmit(true)
 
     try {
@@ -818,6 +1008,7 @@ function App() {
           price: publicOffer.price,
           delivery_location: publicOffer.delivery_location,
           expiry_days: Number(publicOffer.expiry_days),
+          turnstile_token: turnstileToken,
           terms_accepted: publicOffer.terms_accepted,
           identity_mode: publicOffer.identity_mode,
           ...(publicOffer.identity_mode === 'reference'
@@ -830,7 +1021,10 @@ function App() {
                 identity_role: publicOffer.identity_role,
                 country: publicOffer.country,
                 email: publicOffer.email,
-                whatsapp: publicOffer.whatsapp
+                website: publicOffer.website.trim(),
+                website_2: publicOffer.website_2.trim(),
+                capacity: publicOffer.capacity,
+                whatsapp: whatsappWithCountryCode(publicOffer)
               })
         })
       })
@@ -844,8 +1038,9 @@ function App() {
       // Member Reference Number: newly issued for new submitters, or the one the returning member used.
       const memberReference = publicOffer.identity_mode === 'new'
         ? result.member_reference_no
-        : publicOffer.member_reference_no.trim()
+        : publicOffer.member_reference_no.trim().toUpperCase()
 
+      setConfirmationCopied(false)
       setPublicOfferMessage({
         type: 'success',
         text: publicOffer.identity_mode === 'new'
@@ -855,10 +1050,17 @@ function App() {
           offerReference: result.offer_reference,
           memberReference: memberReference || null,
           issuedAt: result.issued_at,
-          expiresAt: result.expires_at
+          expiresAt: result.expires_at,
+          offerType: publicOffer.offer_type,
+          product: submittedProduct,
+          quantity: publicOffer.quantity,
+          price: publicOffer.price,
+          location: publicOffer.delivery_location
         }
       })
       publicSubmissionKey.current = null
+      setTurnstileToken('')
+      window.turnstile?.reset?.()
       setPublicOffer(initialPublicOffer)
       setCustomPublicProduct('')
       setSelectedProduct('All')
@@ -870,6 +1072,16 @@ function App() {
       })
     } finally {
       setLoadingPublicSubmit(false)
+    }
+  }
+
+  const copyConfirmation = async () => {
+    try {
+      await copyToClipboard(buildConfirmationText(publicOfferMessage.details))
+      setConfirmationCopied(true)
+    } catch (error) {
+      setConfirmationCopied(false)
+      window.alert('This browser did not accept the copy. Please try again.')
     }
   }
 
@@ -1215,6 +1427,24 @@ function App() {
                     >
                       <RefreshCw size={14} /> Refresh
                     </button>
+
+                    <a
+                      className="rz-btn rz-btn-outline"
+                      href={offersCsvUrl()}
+                      download="redzorix-active-offers.csv"
+                      style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                    >
+                      Download CSV
+                    </a>
+
+                    <button
+                      className="rz-btn rz-btn-outline"
+                      type="button"
+                      style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                      onClick={copyOffersTable}
+                    >
+                      Copy Table
+                    </button>
                   </div>
                 </div>
 
@@ -1336,6 +1566,52 @@ function App() {
                 )}
 
               </div>
+
+              {/* DAILY OFFERS EMAIL SUBSCRIPTION */}
+              <form className="rz-offers-wrap" onSubmit={subscribeToDigest} style={{ display: 'grid', gap: 12 }}>
+                <div>
+                  <h3 style={{ margin: 0 }}>Receive Today's Offers by Email</h3>
+                  <p style={{ margin: '5px 0 0', color: '#64748b' }}>
+                    Every day at 5:00 PM (Dubai time) we email the offers published since the previous day's email, with a CSV file attached.
+                  </p>
+                </div>
+
+                <input
+                  type="email"
+                  placeholder="Your business email"
+                  value={subscribeEmail}
+                  onChange={event => setSubscribeEmail(event.target.value)}
+                  required
+                  style={{ padding: 10, borderRadius: 8, border: '1px solid #dce3eb' }}
+                />
+
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+                  <input
+                    type="checkbox"
+                    checked={subscribeConsent}
+                    onChange={event => setSubscribeConsent(event.target.checked)}
+                    required
+                  />
+                  <span>
+                    I agree to receive the RED ZORIX daily offers email. I can unsubscribe at any time using the link in each email.
+                  </span>
+                </label>
+
+                <div>
+                  <button className="rz-btn rz-btn-gold" type="submit" disabled={subscribing}>
+                    {subscribing ? 'Subscribing...' : 'Subscribe'}
+                  </button>
+                </div>
+
+                {subscribeMessage && (
+                  <div
+                    className={`rz-message ${subscribeMessage.type === 'success' ? 'rz-success' : 'rz-error'}`}
+                    role="status"
+                  >
+                    {subscribeMessage.text}
+                  </div>
+                )}
+              </form>
 
               {/* 2. SUBMIT OFFER (displayed after published offers) */}
 
@@ -1508,6 +1784,32 @@ function App() {
                   </div>
 
                   <div className="rz-field">
+                    <label htmlFor="public_website">Company Website 1 (optional)</label>
+                    <input
+                      id="public_website"
+                      name="website"
+                      type="url"
+                      value={publicOffer.website}
+                      onChange={updatePublicOffer}
+                      placeholder="www.example.com"
+                      maxLength={200}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_website_2">Company Website 2 (optional)</label>
+                    <input
+                      id="public_website_2"
+                      name="website_2"
+                      type="url"
+                      value={publicOffer.website_2}
+                      onChange={updatePublicOffer}
+                      placeholder="www.example2.com"
+                      maxLength={200}
+                    />
+                  </div>
+
+                  <div className="rz-field">
                     <label htmlFor="public_identity_role">Your Role *</label>
                     <select
                       id="public_identity_role"
@@ -1519,6 +1821,21 @@ function App() {
                       <option value="Buyer">Buyer</option>
                       <option value="Seller">Seller</option>
                       <option value="Broker">Broker</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_capacity">Authority Level (optional)</label>
+                    <select
+                      id="public_capacity"
+                      name="capacity"
+                      value={publicOffer.capacity}
+                      onChange={updatePublicOffer}
+                    >
+                      <option value="">Not specified</option>
+                      <option value="Title Owner">Title Owner – holds the product/title directly</option>
+                      <option value="Authorized Representative">Authorized Representative – has written authority from the owner</option>
+                      <option value="Broker">Broker – arranges the deal, does not hold the title</option>
                     </select>
                   </div>
 
@@ -1549,16 +1866,31 @@ function App() {
                   </div>
 
                   <div className="rz-field">
-                    <label htmlFor="public_whatsapp">WhatsApp</label>
-                    <input
-                      id="public_whatsapp"
-                      name="whatsapp"
-                      type="tel"
-                      value={publicOffer.whatsapp}
-                      onChange={updatePublicOffer}
-                      placeholder="+971..."
-                      maxLength={40}
-                    />
+                    <label htmlFor="public_whatsapp">WhatsApp (with country code)</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <select
+                        name="whatsapp_country"
+                        aria-label="Country code"
+                        value={publicOffer.whatsapp_country}
+                        onChange={updatePublicOffer}
+                        style={{ flex: '0 0 auto', maxWidth: 170 }}
+                      >
+                        {WHATSAPP_COUNTRY_CODES.map(item => (
+                          <option key={item.code} value={item.code}>{item.label}</option>
+                        ))}
+                      </select>
+                      <input
+                        id="public_whatsapp"
+                        name="whatsapp"
+                        type="tel"
+                        inputMode="numeric"
+                        value={publicOffer.whatsapp}
+                        onChange={updatePublicOffer}
+                        placeholder="e.g. 585279898"
+                        maxLength={20}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
                   </div>
                     </>
                   ) : (
@@ -1598,6 +1930,12 @@ function App() {
                     </label>
                   </div>
 
+                  {TURNSTILE_SITE_KEY && (
+                    <div className="rz-field rz-field-full">
+                      <div id="rz-turnstile" />
+                    </div>
+                  )}
+
                   <div className="rz-field rz-field-full">
                     <button
                       className="rz-btn rz-btn-gold rz-submit"
@@ -1629,6 +1967,31 @@ function App() {
                           <strong>{publicOfferMessage.details.offerReference}</strong>
                         </div>
 
+                        <div>
+                          <span>Offer Type</span>
+                          <strong>{publicOfferMessage.details.offerType}</strong>
+                        </div>
+
+                        <div>
+                          <span>Product</span>
+                          <strong>{publicOfferMessage.details.product}</strong>
+                        </div>
+
+                        <div>
+                          <span>Quantity (MT)</span>
+                          <strong>{publicOfferMessage.details.quantity}</strong>
+                        </div>
+
+                        <div>
+                          <span>Price per MT (USD)</span>
+                          <strong>{publicOfferMessage.details.price || 'On request'}</strong>
+                        </div>
+
+                        <div>
+                          <span>Delivery Location</span>
+                          <strong>{publicOfferMessage.details.location}</strong>
+                        </div>
+
                         {publicOfferMessage.details.memberReference && (
                           <div className="rz-member-ref">
                             <span>Member Reference Number</span>
@@ -1644,6 +2007,25 @@ function App() {
                         <div>
                           <span>Expiry Date</span>
                           <strong>{formatDate(publicOfferMessage.details.expiresAt)}</strong>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '14px 0' }}>
+                          <button
+                            type="button"
+                            className="rz-btn rz-btn-gold"
+                            onClick={copyConfirmation}
+                          >
+                            {confirmationCopied ? 'Copied' : 'Copy Confirmation'}
+                          </button>
+                          <a
+                            className="rz-btn"
+                            href={`https://wa.me/?text=${encodeURIComponent(buildConfirmationText(publicOfferMessage.details))}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ background: '#25D366', color: '#ffffff', border: 'none' }}
+                          >
+                            Share on WhatsApp
+                          </a>
                         </div>
 
                         <p className="rz-thanks">

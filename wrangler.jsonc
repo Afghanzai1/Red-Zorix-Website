@@ -16,6 +16,9 @@
       "migrations_dir": "./migrations"
     }
   ],
+  "vars": {
+    "EMAIL_FROM": "RED ZORIX <info@redzorix.com>"
+  },
   "triggers": {
     "crons": ["*/5 * * * *"]
   }

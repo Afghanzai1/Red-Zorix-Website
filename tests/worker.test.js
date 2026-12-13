@@ -36,6 +36,15 @@ function createDatabase() {
             return offers.find(offer => offer.submission_key === values[0]) || null
           }
 
+          if (query.includes('member_reference_no = ?')) {
+            const since = values[1]
+            return {
+              total: offers.filter(
+                offer => offer.member_reference_no === values[0] && offer.issued_at >= since
+              ).length
+            }
+          }
+
           if (query.includes('COUNT(*) AS total')) {
             return {
               total: offers.filter(offer => offer.status === 'PUBLISHED').length
@@ -53,7 +62,10 @@ function createDatabase() {
               role,
               country,
               email,
-              whatsapp
+              whatsapp,
+              website,
+              website_2,
+              capacity
             ] = values
 
             if (contacts.some(contact => contact.reference_no === reference_no)) {
@@ -68,7 +80,10 @@ function createDatabase() {
               role,
               country,
               email,
-              whatsapp
+              whatsapp,
+              website,
+              website_2,
+              capacity
             }
             contacts.push(contact)
             return {
@@ -116,6 +131,9 @@ function createDatabase() {
             delivery_location,
             full_name,
             company,
+            website,
+            website_2,
+            capacity,
             email,
             whatsapp,
             member_reference_no,
@@ -282,7 +300,7 @@ test('public submission appears in the listing without exposing private fields',
   assert.equal(postData.status, 'PUBLISHED')
   assert.ok(postData.issued_at)
   assert.ok(postData.expires_at)
-  assert.match(postData.member_reference_no, /^RZI-[A-F0-9]{16}$/)
+  assert.match(postData.member_reference_no, /^[A-Z][0-9]{4}$/)
   assert.equal(DB.contacts.length, 2)
   assert.equal(DB.contacts[1].full_name, validOffer.full_name)
   assert.equal(
