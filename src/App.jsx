@@ -2025,7 +2025,7 @@ function App() {
                   <tbody>
                     <tr>
                       <td>CEO Message</td>
-                      <td><button type="button" onClick={() => setPdfView({ title: "CEO Message", file: "Red_Zorix_CEO_Message_A4.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "CEO Message", file: "Zorix_CEO_Message.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Corporate Policy (Draft)</td>
@@ -2033,7 +2033,7 @@ function App() {
                     </tr>
                     <tr>
                       <td>Privacy & Terms</td>
-                      <td><button type="button" onClick={() => setPdfView({ title: "Privacy &amp; Terms", file: "Red_Zorix_Website_Policy.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Privacy & Terms", file: "Red_Zorix_Website_Policy.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Management Capabilities</td>
@@ -2041,7 +2041,7 @@ function App() {
                     </tr>
                     <tr>
                       <td>300 Q&A</td>
-                      <td><button type="button" onClick={() => setPdfView({ title: "300 Q&amp;A", file: "Red_Zorix_Oil_Trading_QA_Slides.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "300 Q&A", file: "Red_Zorix_Oil_Trading_QA_Slides.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Corporate Profile</td>
