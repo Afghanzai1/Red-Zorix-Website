@@ -2001,6 +2001,9 @@ function App() {
         {showAboutUs && (
           <>
             <section className="rz-section rz-section-white" id="about-us">
+              <div className="rz-container" style={{ textAlign: "center" }}>
+                <img src="https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg" alt="Red Zorix Oil Trading LLC logo" style={{ maxWidth: 240, width: "100%", height: "auto", margin: "0 auto 24px", display: "block" }} />
+              </div>
               <div className="rz-container">
                 <div className="rz-section-head">
                   <div className="rz-kicker">About Us</div>
@@ -2054,6 +2057,14 @@ function App() {
                     <tr>
                       <td>Visual Messages</td>
                       <td><button type="button" onClick={() => setPdfView({ title: "Visual Messages", file: "Red_Zorix_Messages_Summary_with_Cover.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
+                    </tr>
+                    <tr>
+                      <td>Visual Messages - Master Book</td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Visual Messages - Master Book", file: "Red_Zorix_Visual_Messages_Master_Book.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
+                    </tr>
+                    <tr>
+                      <td>Website Policy (Oct 2026)</td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Website Policy (Oct 2026)", file: "Red_Zorix_Website_Policy_Oct2026.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                   </tbody>
                 </table>
