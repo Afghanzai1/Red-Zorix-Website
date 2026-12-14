@@ -3,6 +3,11 @@ const SESSION_HOURS = 8;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_ROLES = ["Buyer", "Seller", "Broker"];
+const ALLOWED_CAPACITIES = ["Broker", "Title Owner", "Authorized Representative"];
+const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "CFR", "DAP", "DDP", "EXW", "By Agreement"];
+const ALLOWED_PAYMENT_METHODS = ["Bank L/C", "TT / Bank Transfer", "Cash Against Documents", "By Agreement"];
+// Limit per member (Member Reference Number) in a rolling 24 hours. Raise this when volume grows.
+const MAX_OFFERS_PER_MEMBER_PER_DAY = 10;
 const ALLOWED_OFFER_TYPES = ["Seller Offer", "Buyer Request"];
 const ALLOWED_PUBLIC_OFFER_EXPIRY_DAYS = [1, 3, 5, 7, 10, 15];
 const PUBLIC_OFFERS_PAGE_SIZE = 10;
@@ -637,14 +642,49 @@ async function createOffer(request, env, user) {
   }
 }
 
-function generatePersonalReference() {
-  const bytes = randomBytes(8);
-  const code = Array.from(bytes)
-    .map(byte => byte.toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase();
+// Short, easy-to-remember Member Reference Number: one capital letter and four digits (e.g. A1234).
+// Returns "" when empty, the normalised https address when valid, or null when the text is not a usable website.
+function normalizeWebsite(value) {
+  const text = normalizeText(value, 200).toLowerCase();
 
-  return "RZI-" + code;
+  if (!text) return "";
+
+  try {
+    const url = new URL(/^https?:\/\//.test(text) ? text : `https://${text}`);
+
+    return /\.[a-z]{2,}$/.test(url.hostname)
+      ? url.href.replace(/\/$/, "")
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// Cloudflare Turnstile check. Only runs when TURNSTILE_SECRET_KEY is configured.
+async function verifyTurnstile(env, token, request) {
+  if (typeof token !== "string" || !token) return false;
+
+  const form = new FormData();
+  form.append("secret", env.TURNSTILE_SECRET_KEY);
+  form.append("response", token);
+
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (ip) form.append("remoteip", ip);
+
+  const response = await fetch(
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    { method: "POST", body: form }
+  );
+  const result = await response.json().catch(() => ({}));
+
+  return result.success === true;
+}
+
+function generatePersonalReference() {
+  const letterIndex = crypto.getRandomValues(new Uint16Array(1))[0] % 26;
+  const number = crypto.getRandomValues(new Uint16Array(1))[0] % 10000;
+
+  return String.fromCharCode(65 + letterIndex) + String(number).padStart(4, "0");
 }
 
 async function findOfferContact(referenceNo, env) {
@@ -657,7 +697,10 @@ async function findOfferContact(referenceNo, env) {
       role,
       country,
       email,
-      whatsapp
+      whatsapp,
+      website,
+      website_2,
+      capacity
     FROM offer_contacts
     WHERE reference_no = ?
     LIMIT 1
@@ -665,7 +708,7 @@ async function findOfferContact(referenceNo, env) {
 }
 
 async function createOfferContact(data, env) {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
     const referenceNo = generatePersonalReference();
 
     try {
@@ -677,9 +720,12 @@ async function createOfferContact(data, env) {
           role,
           country,
           email,
-          whatsapp
+          whatsapp,
+          website,
+          website_2,
+          capacity
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).bind(
         referenceNo,
         data.full_name,
@@ -687,7 +733,10 @@ async function createOfferContact(data, env) {
         data.role,
         data.country,
         data.email,
-        data.whatsapp
+        data.whatsapp,
+        data.website,
+        data.website_2,
+        data.capacity
       ).run();
 
       return {
@@ -698,7 +747,10 @@ async function createOfferContact(data, env) {
         role: data.role,
         country: data.country,
         email: data.email,
-        whatsapp: data.whatsapp
+        whatsapp: data.whatsapp,
+        website: data.website,
+        website_2: data.website_2,
+        capacity: data.capacity
       };
     } catch (error) {
       const collision = await env.DB.prepare(`
@@ -749,11 +801,16 @@ async function createPublicOffer(request, env) {
   const quantity = normalizeText(data.quantity, 100);
   const price = normalizeText(data.price, 100);
   const location = normalizeText(data.delivery_location, 200);
+  const tradeTerms = normalizeText(data.trade_terms, 40);
+  const paymentMethod = normalizeText(data.payment_method, 40);
   const fullName = normalizeText(data.full_name, 150);
   const company = normalizeText(data.company, 150);
   const email = normalizeText(data.email, 254).toLowerCase();
   const whatsapp = normalizeText(data.whatsapp, 40);
-  const memberReferenceNo = normalizeText(data.member_reference_no, 100);
+  const website = normalizeWebsite(data.website);
+  const website2 = normalizeWebsite(data.website_2);
+  const capacity = normalizeText(data.capacity, 40);
+  const memberReferenceNo = normalizeText(data.member_reference_no, 100).toUpperCase();
   const identityMode = normalizeText(data.identity_mode, 20) ||
     (memberReferenceNo ? "reference" : "new");
   const identityRole = normalizeText(data.identity_role, 20);
@@ -776,6 +833,15 @@ async function createPublicOffer(request, env) {
   ) {
     return json({
       error: "Please complete the required offer fields, choose an expiry period, and accept the terms."
+    }, 400);
+  }
+
+  if (
+    (tradeTerms && !ALLOWED_TRADE_TERMS.includes(tradeTerms)) ||
+    (paymentMethod && !ALLOWED_PAYMENT_METHODS.includes(paymentMethod))
+  ) {
+    return json({
+      error: "Choose a valid delivery term and payment method from the list."
     }, 400);
   }
 
@@ -803,6 +869,18 @@ async function createPublicOffer(request, env) {
       }, 400);
     }
 
+    if (capacity && !ALLOWED_CAPACITIES.includes(capacity)) {
+      return json({
+        error: "Choose whether you are a Broker or a Title Owner."
+      }, 400);
+    }
+
+    if (website === null || website2 === null) {
+      return json({
+        error: "Enter a valid website address."
+      }, 400);
+    }
+
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json({
         error: "Enter a valid business email."
@@ -812,13 +890,21 @@ async function createPublicOffer(request, env) {
     if (
       whatsapp &&
       (
-        !/^\+?[0-9()\s.-]+$/.test(whatsapp) ||
-        whatsapp.replace(/\D/g, "").length < 7 ||
-        whatsapp.replace(/\D/g, "").length > 15
+        !/^\+[1-9][0-9]{6,14}$/.test(whatsapp.replace(/[\s().-]/g, ""))
       )
     ) {
       return json({
-        error: "Enter a valid WhatsApp number."
+        error: "Enter a valid WhatsApp number with its country code."
+      }, 400);
+    }
+  }
+
+  if (env.TURNSTILE_SECRET_KEY) {
+    const verified = await verifyTurnstile(env, data.turnstile_token, request);
+
+    if (!verified) {
+      return json({
+        error: "Verification failed. Please complete the check and try again."
       }, 400);
     }
   }
@@ -867,9 +953,27 @@ async function createPublicOffer(request, env) {
         role: identityRole,
         country,
         email: email || "",
-        whatsapp: whatsapp || ""
+        whatsapp: whatsapp || "",
+        website: website || "",
+        website_2: website2 || "",
+        capacity
       }, env);
       createdIdentity = true;
+    }
+
+    const recentOffers = await env.DB.prepare(`
+      SELECT COUNT(*) AS total
+      FROM public_offers
+      WHERE member_reference_no = ? AND issued_at >= ?
+    `).bind(
+      identity.reference_no,
+      new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    ).first();
+
+    if (Number(recentOffers?.total || 0) >= MAX_OFFERS_PER_MEMBER_PER_DAY) {
+      return json({
+        error: `You have reached the limit of ${MAX_OFFERS_PER_MEMBER_PER_DAY} offers in 24 hours. Please try again later.`
+      }, 429);
     }
 
     const issuedAt = new Date();
@@ -886,8 +990,13 @@ async function createPublicOffer(request, env) {
         quantity,
         price,
         delivery_location,
+        trade_terms,
+        payment_method,
         full_name,
         company,
+        website,
+        website_2,
+        capacity,
         email,
         whatsapp,
         member_reference_no,
@@ -897,7 +1006,7 @@ async function createPublicOffer(request, env) {
         expires_at,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
       ON CONFLICT (submission_key) DO NOTHING
     `).bind(
       submissionKey,
@@ -906,8 +1015,13 @@ async function createPublicOffer(request, env) {
       quantity,
       price || null,
       location,
+      tradeTerms || null,
+      paymentMethod || null,
       identity.full_name,
       identity.company,
+      identity.website,
+      identity.website_2,
+      identity.capacity,
       identity.email,
       identity.whatsapp,
       identity.reference_no,
@@ -943,6 +1057,23 @@ async function createPublicOffer(request, env) {
             WHERE member_reference_no = ?
           )
       `).bind(identity.id, identity.reference_no).run();
+    }
+
+    if (result.meta.changes > 0) {
+      await sendOfferConfirmation(env, {
+        offer_reference: savedOffer.offer_reference,
+        member_reference_no: savedOffer.member_reference_no,
+        offer_type: offerType,
+        product_name: product,
+        quantity,
+        price,
+        delivery_location: location,
+        trade_terms: tradeTerms,
+        payment_method: paymentMethod,
+        issued_at: savedOffer.issued_at,
+        expires_at: savedOffer.expires_at,
+        email: identity.email
+      }).catch(error => logWorkerError("offer_confirmation_email_failed", error));
     }
 
     return json({
@@ -1090,6 +1221,8 @@ async function getPublicSubmissionOffers(env, url) {
         quantity,
         price,
         delivery_location,
+        trade_terms,
+        payment_method,
         issued_at,
         expiry_days,
         expires_at,
@@ -1233,6 +1366,411 @@ async function getAdminAttachment(request, env, offerId) {
   });
 }
 
+// ---------- Email confirmations, subscriptions, CSV export and the daily offers digest ----------
+
+const DUBAI_OFFSET_MS = 4 * 60 * 60 * 1000;
+const DIGEST_SEND_UTC_HOUR = 13; // 17:00 in Dubai (UTC+4, no daylight saving)
+const DIGEST_WINDOW_MS = 23 * 60 * 60 * 1000; // from 18:00 the previous day up to the send time
+const EXPORT_ROW_LIMIT = 500;
+const COMPANY_EMAIL_ADDRESS = "info@redzorix.com";
+const COMPANY_WEBSITE_URL = "https://redzorix.com";
+const COMPANY_WHATSAPP_TEXT = "+971585279898";
+const COMPANY_LOGO_URL = "https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg";
+const PUBLIC_API_BASE_URL = "https://redzorix.com/api";
+
+function toHex(bytes) {
+  return Array.from(bytes)
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    "\"": "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function formatDubaiDateTime(iso) {
+  const dubai = new Date(new Date(iso).getTime() + DUBAI_OFFSET_MS);
+  return dubai.toISOString().slice(0, 16).replace("T", " ") + " (Dubai)";
+}
+
+function csvCell(value) {
+  let text = value == null ? "" : String(value);
+
+  // Stop spreadsheet programs from running a cell that starts with a formula character.
+  if (/^[=+\-@]/.test(text)) text = "'" + text;
+
+  return /[",\r\n]/.test(text)
+    ? `"${text.replace(/"/g, "\"\"")}"`
+    : text;
+}
+
+function buildOffersCsv(offers) {
+  const header = [
+    "Offer Reference",
+    "Offer Type",
+    "Product",
+    "Quantity (MT)",
+    "Price per MT (USD)",
+    "Delivery Location",
+    "Delivery Terms",
+    "Payment Method",
+    "Issue Date (Dubai)",
+    "Expiry Date (Dubai)"
+  ];
+
+  const rows = offers.map(offer => [
+    offer.offer_reference,
+    offer.offer_type,
+    offer.product_name,
+    offer.quantity,
+    offer.price || "On request",
+    offer.delivery_location,
+    offer.trade_terms || "",
+    offer.payment_method || "",
+    formatDubaiDateTime(offer.issued_at),
+    formatDubaiDateTime(offer.expires_at)
+  ]);
+
+  return [header, ...rows]
+    .map(row => row.map(csvCell).join(","))
+    .join("\r\n") + "\r\n";
+}
+
+async function fetchActivePublicOffers(env, product) {
+  await expirePublicOffers(env);
+
+  const filter = publicOfferProductFilter(product);
+  const { results } = await env.DB.prepare(`
+    SELECT
+      offer_reference,
+      offer_type,
+      product_name,
+      quantity,
+      price,
+      delivery_location,
+      trade_terms,
+      payment_method,
+      issued_at,
+      expires_at
+    FROM public_offers
+    WHERE status = 'PUBLISHED'${filter.clause}
+    ORDER BY issued_at DESC, id DESC
+    LIMIT ?
+  `).bind(...filter.values, EXPORT_ROW_LIMIT).all();
+
+  return results || [];
+}
+
+async function getPublicOffersExport(env, url) {
+  const product = normalizeText(url.searchParams.get("product"), 150);
+  const offers = await fetchActivePublicOffers(env, product);
+
+  return new Response("﻿" + buildOffersCsv(offers), {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": "attachment; filename=\"redzorix-active-offers.csv\"",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+function emailConfigured(env) {
+  return Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
+}
+
+async function sendEmail(env, message) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM,
+      to: [message.to],
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      ...(message.attachments ? { attachments: message.attachments } : {}),
+      ...(message.headers ? { headers: message.headers } : {})
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`Email provider responded with status ${response.status}`);
+  }
+}
+
+function offerConfirmationText(offer) {
+  return [
+    "RED ZORIX OIL TRADING LLC",
+    "ENERGY · TRADE · PARTNERSHIP",
+    `Website: ${COMPANY_WEBSITE_URL}`,
+    `Email: ${COMPANY_EMAIL_ADDRESS}`,
+    `WhatsApp: ${COMPANY_WHATSAPP_TEXT}`,
+    `Logo: ${COMPANY_LOGO_URL}`,
+    "",
+    "OFFER CONFIRMATION",
+    `Offer Reference: ${offer.offer_reference}`,
+    ...(offer.member_reference_no
+      ? [`Member Reference Number: ${offer.member_reference_no}`]
+      : []),
+    `Offer Type: ${offer.offer_type}`,
+    `Product: ${offer.product_name}`,
+    `Quantity (MT): ${offer.quantity}`,
+    `Price per MT (USD): ${offer.price || "On request"}`,
+    `Delivery Location: ${offer.delivery_location}`,
+    `Delivery Terms: ${offer.trade_terms || "Not specified"}`,
+    `Payment Method: ${offer.payment_method || "Not specified"}`,
+    `Issue Date: ${formatDubaiDateTime(offer.issued_at)}`,
+    `Expiry Date: ${formatDubaiDateTime(offer.expires_at)}`,
+    "",
+    "Thank you for your connection and trust."
+  ].join("\n");
+}
+
+async function sendOfferConfirmation(env, offer) {
+  if (!emailConfigured(env) || !offer.email) return;
+
+  const text = offerConfirmationText(offer);
+
+  await sendEmail(env, {
+    to: offer.email,
+    subject: `Offer ${offer.offer_reference} published - RED ZORIX`,
+    text,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;color:#1d2b3a">
+      <img src="${COMPANY_LOGO_URL}" alt="RED ZORIX" style="height:56px" />
+      <pre style="font-family:inherit;white-space:pre-wrap;line-height:1.5">${escapeHtml(text)}</pre>
+    </div>`
+  });
+}
+
+function digestText(offers, unsubscribeUrl) {
+  const lines = offers.map(offer => [
+    `${offer.offer_reference} | ${offer.offer_type} | ${offer.product_name}`,
+    `  Quantity (MT): ${offer.quantity} | Price per MT (USD): ${offer.price || "On request"}`,
+    `  Location: ${offer.delivery_location} | Terms: ${offer.trade_terms || "-"} | Payment: ${offer.payment_method || "-"} | Expires: ${formatDubaiDateTime(offer.expires_at)}`
+  ].join("\n"));
+
+  return [
+    "RED ZORIX - Offers published today",
+    "The full list is attached as a CSV file.",
+    "",
+    ...lines,
+    "",
+    `Unsubscribe: ${unsubscribeUrl}`
+  ].join("\n");
+}
+
+function digestHtml(offers, unsubscribeUrl) {
+  const cell = value => `<td style="padding:6px 8px;border-bottom:1px solid #e3e8ef">${escapeHtml(value)}</td>`;
+
+  const rows = offers.map(offer => `<tr>
+    ${cell(offer.offer_reference)}
+    ${cell(offer.offer_type)}
+    ${cell(offer.product_name)}
+    ${cell(offer.quantity)}
+    ${cell(offer.price || "On request")}
+    ${cell(offer.delivery_location)}
+    ${cell(offer.trade_terms || "-")}
+    ${cell(offer.payment_method || "-")}
+    ${cell(formatDubaiDateTime(offer.expires_at))}
+  </tr>`).join("");
+
+  return `<div style="font-family:Arial,sans-serif;color:#1d2b3a;max-width:720px">
+    <img src="${COMPANY_LOGO_URL}" alt="RED ZORIX" style="height:56px" />
+    <h2 style="margin:12px 0">Offers published today</h2>
+    <p>The full list is attached as a CSV file.</p>
+    <table style="border-collapse:collapse;width:100%;font-size:13px">
+      <thead><tr>
+        <th align="left">Reference</th><th align="left">Type</th><th align="left">Product</th>
+        <th align="left">Quantity (MT)</th><th align="left">Price (USD)</th>
+        <th align="left">Location</th><th align="left">Terms</th><th align="left">Payment</th><th align="left">Expires (Dubai)</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="margin-top:24px;font-size:12px;color:#5b6777">
+      ${COMPANY_WEBSITE_URL} · ${COMPANY_EMAIL_ADDRESS} · WhatsApp ${COMPANY_WHATSAPP_TEXT}<br />
+      <a href="${unsubscribeUrl}">Unsubscribe</a>
+    </p>
+  </div>`;
+}
+
+function digestSchedule(now) {
+  const sendDay = new Date(now.getTime() + DUBAI_OFFSET_MS).toISOString().slice(0, 10);
+  const sendAt = Date.parse(`${sendDay}T${String(DIGEST_SEND_UTC_HOUR).padStart(2, "0")}:00:00Z`);
+
+  return { sendDay, sendAt };
+}
+
+// Sends each subscriber the offers published since the previous digest, once per day at 17:00 Dubai time.
+async function runDailyDigest(env, now = new Date()) {
+  if (!emailConfigured(env)) return { skipped: "email_not_configured" };
+
+  const { sendDay, sendAt } = digestSchedule(now);
+
+  if (now.getTime() < sendAt) return { skipped: "not_due" };
+
+  const windowEnd = new Date(sendAt).toISOString();
+  const windowStart = new Date(sendAt - DIGEST_WINDOW_MS).toISOString();
+
+  // Claim today's send first, so overlapping cron runs cannot email the same list twice.
+  const claim = await env.DB.prepare(`
+    INSERT INTO digest_runs (send_date, window_start, window_end, status)
+    VALUES (?, ?, ?, 'RUNNING')
+    ON CONFLICT (send_date) DO NOTHING
+  `).bind(sendDay, windowStart, windowEnd).run();
+
+  if (claim.meta.changes === 0) return { skipped: "already_sent" };
+
+  const { results: offers } = await env.DB.prepare(`
+    SELECT
+      offer_reference,
+      offer_type,
+      product_name,
+      quantity,
+      price,
+      delivery_location,
+      trade_terms,
+      payment_method,
+      issued_at,
+      expires_at
+    FROM public_offers
+    WHERE issued_at >= ? AND issued_at < ?
+    ORDER BY issued_at DESC, id DESC
+  `).bind(windowStart, windowEnd).all();
+
+  const { results: subscribers } = await env.DB.prepare(`
+    SELECT email, token FROM email_subscribers WHERE status = 'ACTIVE'
+  `).all();
+
+  if (!offers || offers.length === 0) {
+    await env.DB.prepare(`
+      UPDATE digest_runs SET status = 'EMPTY' WHERE send_date = ?
+    `).bind(sendDay).run();
+
+    return { sent: 0, offers: 0 };
+  }
+
+  const attachment = {
+    filename: `redzorix-offers-${sendDay}.csv`,
+    content: toBase64(new TextEncoder().encode("﻿" + buildOffersCsv(offers)))
+  };
+
+  let sent = 0;
+  let failed = 0;
+
+  for (const subscriber of subscribers || []) {
+    const unsubscribeUrl = `${PUBLIC_API_BASE_URL}/public-offers/unsubscribe?token=${subscriber.token}`;
+
+    try {
+      await sendEmail(env, {
+        to: subscriber.email,
+        subject: `RED ZORIX offers - ${sendDay}`,
+        text: digestText(offers, unsubscribeUrl),
+        html: digestHtml(offers, unsubscribeUrl),
+        attachments: [attachment],
+        headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` }
+      });
+      sent += 1;
+    } catch (error) {
+      failed += 1;
+      logWorkerError("digest_email_failed", error);
+    }
+  }
+
+  await env.DB.prepare(`
+    UPDATE digest_runs
+    SET offers_count = ?, recipients_sent = ?, recipients_failed = ?, status = ?
+    WHERE send_date = ?
+  `).bind(
+    offers.length,
+    sent,
+    failed,
+    failed > 0 ? "PARTIAL" : "SENT",
+    sendDay
+  ).run();
+
+  return { sent, failed, offers: offers.length };
+}
+
+async function subscribeToDigest(request, env) {
+  let data;
+
+  try {
+    data = await request.json();
+  } catch {
+    return json({ error: "Please submit a valid request." }, 400);
+  }
+
+  const email = normalizeText(data?.email, 254).toLowerCase();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ error: "Enter a valid email address." }, 400);
+  }
+
+  if (data.consent !== true) {
+    return json({
+      error: "Please confirm that you want to receive the daily offers email."
+    }, 400);
+  }
+
+  await env.DB.prepare(`
+    INSERT INTO email_subscribers (email, token, status, consent_at)
+    VALUES (?, ?, 'ACTIVE', ?)
+    ON CONFLICT (email) DO UPDATE SET
+      status = 'ACTIVE',
+      consent_at = excluded.consent_at,
+      unsubscribed_at = NULL
+  `).bind(
+    email,
+    toHex(randomBytes(24)),
+    new Date().toISOString()
+  ).run();
+
+  return json({
+    success: true,
+    message: "You are subscribed to the daily offers email."
+  }, 201);
+}
+
+function htmlPage(message, status = 200) {
+  return new Response(
+    `<!doctype html><meta charset="utf-8"><title>RED ZORIX</title>` +
+    `<body style="font-family:Arial,sans-serif;padding:32px"><p>${escapeHtml(message)}</p>` +
+    `<p><a href="${COMPANY_WEBSITE_URL}">redzorix.com</a></p></body>`,
+    {
+      status,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store"
+      }
+    }
+  );
+}
+
+async function unsubscribeFromDigest(url, env) {
+  const token = normalizeText(url.searchParams.get("token"), 100);
+
+  if (!/^[a-f0-9]{48}$/.test(token)) {
+    return htmlPage("This unsubscribe link is not valid.", 400);
+  }
+
+  await env.DB.prepare(`
+    UPDATE email_subscribers
+    SET status = 'UNSUBSCRIBED', unsubscribed_at = ?
+    WHERE token = ? AND status = 'ACTIVE'
+  `).bind(new Date().toISOString(), token).run();
+
+  return htmlPage("You have been unsubscribed from the RED ZORIX daily offers email.");
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1269,6 +1807,18 @@ export default {
 
       if (path === "/api/public-offers" && request.method === "GET") {
         return await getPublicSubmissionOffers(env, url);
+      }
+
+      if (path === "/api/public-offers/export.csv" && request.method === "GET") {
+        return await getPublicOffersExport(env, url);
+      }
+
+      if (path === "/api/public-offers/subscribe" && request.method === "POST") {
+        return await subscribeToDigest(request, env);
+      }
+
+      if (path === "/api/public-offers/unsubscribe" && request.method === "GET") {
+        return await unsubscribeFromDigest(url, env);
       }
 
       if (path === "/api/public-offers/status" && request.method === "GET") {
@@ -1349,6 +1899,15 @@ export default {
     } catch (error) {
       logWorkerError(
         "public_offer_expiry_failed",
+        error
+      );
+    }
+
+    try {
+      await runDailyDigest(env);
+    } catch (error) {
+      logWorkerError(
+        "daily_digest_failed",
         error
       );
     }

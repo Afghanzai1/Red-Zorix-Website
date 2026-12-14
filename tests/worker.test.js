@@ -36,6 +36,15 @@ function createDatabase() {
             return offers.find(offer => offer.submission_key === values[0]) || null
           }
 
+          if (query.includes('member_reference_no = ?')) {
+            const since = values[1]
+            return {
+              total: offers.filter(
+                offer => offer.member_reference_no === values[0] && offer.issued_at >= since
+              ).length
+            }
+          }
+
           if (query.includes('COUNT(*) AS total')) {
             return {
               total: offers.filter(offer => offer.status === 'PUBLISHED').length
@@ -53,7 +62,10 @@ function createDatabase() {
               role,
               country,
               email,
-              whatsapp
+              whatsapp,
+              website,
+              website_2,
+              capacity
             ] = values
 
             if (contacts.some(contact => contact.reference_no === reference_no)) {
@@ -68,7 +80,10 @@ function createDatabase() {
               role,
               country,
               email,
-              whatsapp
+              whatsapp,
+              website,
+              website_2,
+              capacity
             }
             contacts.push(contact)
             return {
@@ -114,8 +129,13 @@ function createDatabase() {
             quantity,
             price,
             delivery_location,
+            trade_terms,
+            payment_method,
             full_name,
             company,
+            website,
+            website_2,
+            capacity,
             email,
             whatsapp,
             member_reference_no,
@@ -142,6 +162,8 @@ function createDatabase() {
             quantity,
             price,
             delivery_location,
+            trade_terms,
+            payment_method,
             full_name,
             company,
             email,
@@ -192,6 +214,8 @@ function createDatabase() {
               quantity,
               price,
               delivery_location,
+              trade_terms,
+              payment_method,
               issued_at,
               expiry_days,
               expires_at,
@@ -203,6 +227,8 @@ function createDatabase() {
               quantity,
               price,
               delivery_location,
+              trade_terms,
+              payment_method,
               issued_at,
               expiry_days,
               expires_at,
@@ -222,6 +248,8 @@ const validOffer = {
   quantity: '50,000 MT per month',
   price: 'On request',
   delivery_location: 'Dubai, UAE',
+  trade_terms: 'CIF',
+  payment_method: 'Bank L/C',
   identity_mode: 'new',
   full_name: 'Public Submitter',
   company: 'Example Trading',
@@ -282,7 +310,7 @@ test('public submission appears in the listing without exposing private fields',
   assert.equal(postData.status, 'PUBLISHED')
   assert.ok(postData.issued_at)
   assert.ok(postData.expires_at)
-  assert.match(postData.member_reference_no, /^RZI-[A-F0-9]{16}$/)
+  assert.match(postData.member_reference_no, /^[A-Z][0-9]{4}$/)
   assert.equal(DB.contacts.length, 2)
   assert.equal(DB.contacts[1].full_name, validOffer.full_name)
   assert.equal(
@@ -310,6 +338,8 @@ test('public submission appears in the listing without exposing private fields',
   assert.equal(getResponse.status, 200)
   assert.equal(result.offers.length, 1)
   assert.equal(result.offers[0].offer_reference, 'RZ-000001')
+  assert.equal(result.offers[0].trade_terms, 'CIF')
+  assert.equal(result.offers[0].payment_method, 'Bank L/C')
   assert.equal(result.offers[0].role, validOffer.offer_type)
 
   for (const privateField of [
@@ -542,4 +572,14 @@ test('login and registration routes remain available', async () => {
 
   assert.equal(registrationResponse.status, 400)
   assert.equal(loginResponse.status, 400)
+})
+
+test('public offer rejects delivery terms and payment methods outside the lists', async () => {
+  for (const change of [{ trade_terms: 'ANYTHING' }, { payment_method: 'Bitcoin' }]) {
+    const DB = createDatabase()
+    const response = await postPublicOffer(DB, { ...validOffer, ...change })
+
+    assert.equal(response.status, 400)
+    assert.equal(DB.offers.length, 0)
+  }
 })
