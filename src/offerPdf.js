@@ -18,11 +18,17 @@ const MUTED = [100, 116, 139]
 const LINE = [226, 231, 238]
 const PANEL = [246, 248, 251]
 
-// The built-in PDF fonts only cover Latin characters, so anything else is shown as "?".
-const clean = value => String(value ?? '')
+const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+const hasArabicScript = value => ARABIC_SCRIPT.test(String(value ?? ''))
+
+// The built-in PDF fonts only cover Latin letters. Persian and Arabic use the embedded font;
+// any other script is shown as "?".
+const makeClean = allowArabic => value => String(value ?? '')
   .replace(/[\u2018\u2019]/g, "'")
   .replace(/[\u201C\u201D]/g, '"')
-  .replace(/[^\x20-\x7E\u00A0-\u00FF]/g, '?')
+  .replace(allowArabic
+    ? /[^\x20-\x7E\u00A0-\u00FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\u200C\u200D]/g
+    : /[^\x20-\x7E\u00A0-\u00FF]/g, '?')
   .trim()
 
 const formatPdfDate = value => {
@@ -70,6 +76,27 @@ export async function downloadOfferPdf(offer, options = {}) {
   const logo = options.skipLogo ? null : await loadLogo(options.logoDataUrl)
 
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+
+  // Load the Persian/Arabic font only when some value in this offer actually needs it.
+  const needsArabic = [
+    offer.offerType, offer.product, offer.quantity, offer.price,
+    offer.location, offer.tradeTerms, offer.paymentMethod
+  ].some(hasArabicScript)
+
+  let arabicReady = false
+
+  if (needsArabic) {
+    try {
+      const { VAZIRMATN_BOLD_BASE64 } = await import('./fonts/vazirmatnBold.js')
+      doc.addFileToVFS('Vazirmatn-Bold.ttf', VAZIRMATN_BOLD_BASE64)
+      doc.addFont('Vazirmatn-Bold.ttf', 'Vazirmatn', 'normal', undefined, 'Identity-H')
+      arabicReady = true
+    } catch (error) {
+      arabicReady = false
+    }
+  }
+
+  const clean = makeClean(arabicReady)
   const pageWidth = 210
   const left = 18
   const right = pageWidth - 18
@@ -193,10 +220,17 @@ export async function downloadOfferPdf(offer, options = {}) {
     color(MUTED)
     doc.text(label, labelX, y + 7.6)
 
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(10.5)
     color(INK)
-    doc.text(lines, valueX, y + 7.6)
+    doc.setFontSize(10.5)
+
+    if (arabicReady && hasArabicScript(value)) {
+      // Persian/Arabic text reads right to left, so it sits against the right edge of the value column.
+      doc.setFont('Vazirmatn', 'normal')
+      doc.text(lines, right - 4, y + 7.6, { align: 'right' })
+    } else {
+      doc.setFont('helvetica', 'bold')
+      doc.text(lines, valueX, y + 7.6)
+    }
 
     y += rowHeight
     stroke(LINE)
