@@ -2068,17 +2068,15 @@ button {
   }
 }
 
-/* Phones hide the Location and Expiry columns, so the same details show under the product name. */
-.rz-show-sm {
-  display: none;
+/* Location, terms, payment and expiry are real columns on every screen; phones scroll the table sideways. */
+.rz-compact-table .rz-loc-cell {
+  min-width: 110px;
 }
 
-@media (max-width: 640px) {
-  .rz-show-sm {
-    display: block;
-    margin-top: 3px;
-    font-size: 11px;
-    line-height: 1.35;
-    color: #64748b;
-  }
+.rz-compact-table .rz-pay-cell {
+  min-width: 96px;
+}
+
+.rz-compact-table .rz-nowrap-cell {
+  white-space: nowrap;
 }

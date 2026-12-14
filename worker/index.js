@@ -1514,7 +1514,6 @@ function offerConfirmationText(offer) {
     `Website: ${COMPANY_WEBSITE_URL}`,
     `Email: ${COMPANY_EMAIL_ADDRESS}`,
     `WhatsApp: ${COMPANY_WHATSAPP_TEXT}`,
-    `Logo: ${COMPANY_LOGO_URL}`,
     "",
     "OFFER CONFIRMATION",
     `Offer Reference: ${offer.offer_reference}`,
