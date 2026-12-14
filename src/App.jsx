@@ -101,6 +101,8 @@ const initialPublicOffer = {
   quantity: '',
   price: '',
   delivery_location: '',
+  trade_terms: '',
+  payment_method: '',
   identity_mode: 'new',
   full_name: '',
   company: '',
@@ -126,6 +128,23 @@ const buildWhatsAppInquiryUrl = reference => {
 }
 
 // Public details only. Submitter identity fields are never part of the published offer data.
+const TRADE_TERMS_OPTIONS = [
+  { value: 'FOB', label: 'FOB – Free On Board' },
+  { value: 'CIF', label: 'CIF – Cost, Insurance & Freight' },
+  { value: 'CFR', label: 'CFR – Cost & Freight' },
+  { value: 'DAP', label: 'DAP – Delivered At Place' },
+  { value: 'DDP', label: 'DDP – Delivered Duty Paid' },
+  { value: 'EXW', label: 'EXW – Ex Works' },
+  { value: 'By Agreement', label: 'By Agreement (negotiable)' }
+]
+
+const PAYMENT_METHOD_OPTIONS = [
+  { value: 'Bank L/C', label: 'Bank L/C (Letter of Credit)' },
+  { value: 'TT / Bank Transfer', label: 'TT / Bank Transfer' },
+  { value: 'Cash Against Documents', label: 'Cash Against Documents' },
+  { value: 'By Agreement', label: 'By Agreement (negotiable)' }
+]
+
 const buildOfferDetailsText = item => [
   `Offer Reference: ${item.offer_reference}`,
   `Offer Type: ${item.role}`,
@@ -133,6 +152,8 @@ const buildOfferDetailsText = item => [
   `Quantity (MT): ${item.quantity}`,
   `Price per MT (USD): ${item.price || 'On request'}`,
   `Delivery Location: ${item.delivery_location}`,
+  `Delivery Terms: ${item.trade_terms || 'Not specified'}`,
+  `Payment Method: ${item.payment_method || 'Not specified'}`,
   `Issue Date: ${formatDate(item.issued_at)}`,
   `Expiry Date: ${formatDate(item.expires_at)}`,
   `Status: ${item.status}`
@@ -162,6 +183,8 @@ const buildConfirmationText = details => [
   `Quantity (MT): ${details.quantity}`,
   `Price per MT (USD): ${details.price || 'On request'}`,
   `Delivery Location: ${details.location}`,
+  `Delivery Terms: ${details.tradeTerms || 'Not specified'}`,
+  `Payment Method: ${details.paymentMethod || 'Not specified'}`,
   `Issue Date: ${formatDate(details.issuedAt)}`,
   `Expiry Date: ${formatDate(details.expiresAt)}`,
   '',
@@ -1007,6 +1030,8 @@ function App() {
           quantity: publicOffer.quantity,
           price: publicOffer.price,
           delivery_location: publicOffer.delivery_location,
+          trade_terms: publicOffer.trade_terms,
+          payment_method: publicOffer.payment_method,
           expiry_days: Number(publicOffer.expiry_days),
           turnstile_token: turnstileToken,
           terms_accepted: publicOffer.terms_accepted,
@@ -1055,7 +1080,9 @@ function App() {
           product: submittedProduct,
           quantity: publicOffer.quantity,
           price: publicOffer.price,
-          location: publicOffer.delivery_location
+          location: publicOffer.delivery_location,
+          tradeTerms: publicOffer.trade_terms,
+          paymentMethod: publicOffer.payment_method
         }
       })
       publicSubmissionKey.current = null
@@ -1476,6 +1503,8 @@ function App() {
                           <th>Qty (MT)</th>
                           <th>Price (USD/MT)</th>
                           <th className="rz-hide-sm">Location</th>
+                          <th className="rz-hide-sm">Terms</th>
+                          <th className="rz-hide-sm">Payment</th>
                           <th className="rz-hide-sm">Expiry</th>
                           <th>Status</th>
                           <th>Actions</th>
@@ -1495,11 +1524,14 @@ function App() {
                             <td className="rz-product-cell">
                               {item.product_name}
                               <span className="rz-sub rz-show-sm">Delivery: {item.delivery_location}</span>
+                              <span className="rz-sub rz-show-sm">Terms: {item.trade_terms || '-'} · Payment: {item.payment_method || '-'}</span>
                               <span className="rz-sub rz-show-sm">Expires: {formatDate(item.expires_at)}</span>
                             </td>
                             <td>{item.quantity}</td>
                             <td className="rz-price-cell">{item.price || 'On request'}</td>
                             <td className="rz-hide-sm">{item.delivery_location}</td>
+                            <td className="rz-hide-sm">{item.trade_terms || '-'}</td>
+                            <td className="rz-hide-sm">{item.payment_method || '-'}</td>
                             <td className="rz-hide-sm">{formatDate(item.expires_at)}</td>
                             <td>
                               <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
@@ -1744,6 +1776,38 @@ function App() {
                       placeholder="Port, city, and country"
                       required
                     />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_trade_terms">Delivery Terms *</label>
+                    <select
+                      id="public_trade_terms"
+                      name="trade_terms"
+                      value={publicOffer.trade_terms}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="">Select delivery terms</option>
+                      {TRADE_TERMS_OPTIONS.map(item => (
+                        <option key={item.value} value={item.value}>{item.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_payment_method">Payment Method *</label>
+                    <select
+                      id="public_payment_method"
+                      name="payment_method"
+                      value={publicOffer.payment_method}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="">Select payment method</option>
+                      {PAYMENT_METHOD_OPTIONS.map(item => (
+                        <option key={item.value} value={item.value}>{item.label}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="rz-field rz-field-full">
@@ -1994,6 +2058,16 @@ function App() {
                         <div>
                           <span>Delivery Location</span>
                           <strong>{publicOfferMessage.details.location}</strong>
+                        </div>
+
+                        <div>
+                          <span>Delivery Terms</span>
+                          <strong>{publicOfferMessage.details.tradeTerms || 'Not specified'}</strong>
+                        </div>
+
+                        <div>
+                          <span>Payment Method</span>
+                          <strong>{publicOfferMessage.details.paymentMethod || 'Not specified'}</strong>
                         </div>
 
                         {publicOfferMessage.details.memberReference && (
