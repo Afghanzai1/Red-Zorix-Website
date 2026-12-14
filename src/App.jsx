@@ -1492,7 +1492,11 @@ function App() {
                               <span className="rz-sub">{formatDate(item.issued_at)}</span>
                             </td>
                             <td>{item.role}</td>
-                            <td className="rz-product-cell">{item.product_name}</td>
+                            <td className="rz-product-cell">
+                              {item.product_name}
+                              <span className="rz-sub rz-show-sm">Delivery: {item.delivery_location}</span>
+                              <span className="rz-sub rz-show-sm">Expires: {formatDate(item.expires_at)}</span>
+                            </td>
                             <td>{item.quantity}</td>
                             <td className="rz-price-cell">{item.price || 'On request'}</td>
                             <td className="rz-hide-sm">{item.delivery_location}</td>
