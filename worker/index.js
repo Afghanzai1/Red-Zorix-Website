@@ -4,6 +4,8 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_ROLES = ["Buyer", "Seller", "Broker"];
 const ALLOWED_CAPACITIES = ["Broker", "Title Owner", "Authorized Representative"];
+const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "CFR", "DAP", "DDP", "EXW", "By Agreement"];
+const ALLOWED_PAYMENT_METHODS = ["Bank L/C", "TT / Bank Transfer", "Cash Against Documents", "By Agreement"];
 // Limit per member (Member Reference Number) in a rolling 24 hours. Raise this when volume grows.
 const MAX_OFFERS_PER_MEMBER_PER_DAY = 10;
 const ALLOWED_OFFER_TYPES = ["Seller Offer", "Buyer Request"];
@@ -799,6 +801,8 @@ async function createPublicOffer(request, env) {
   const quantity = normalizeText(data.quantity, 100);
   const price = normalizeText(data.price, 100);
   const location = normalizeText(data.delivery_location, 200);
+  const tradeTerms = normalizeText(data.trade_terms, 40);
+  const paymentMethod = normalizeText(data.payment_method, 40);
   const fullName = normalizeText(data.full_name, 150);
   const company = normalizeText(data.company, 150);
   const email = normalizeText(data.email, 254).toLowerCase();
@@ -829,6 +833,15 @@ async function createPublicOffer(request, env) {
   ) {
     return json({
       error: "Please complete the required offer fields, choose an expiry period, and accept the terms."
+    }, 400);
+  }
+
+  if (
+    (tradeTerms && !ALLOWED_TRADE_TERMS.includes(tradeTerms)) ||
+    (paymentMethod && !ALLOWED_PAYMENT_METHODS.includes(paymentMethod))
+  ) {
+    return json({
+      error: "Choose a valid delivery term and payment method from the list."
     }, 400);
   }
 
@@ -977,6 +990,8 @@ async function createPublicOffer(request, env) {
         quantity,
         price,
         delivery_location,
+        trade_terms,
+        payment_method,
         full_name,
         company,
         website,
@@ -991,7 +1006,7 @@ async function createPublicOffer(request, env) {
         expires_at,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
       ON CONFLICT (submission_key) DO NOTHING
     `).bind(
       submissionKey,
@@ -1000,6 +1015,8 @@ async function createPublicOffer(request, env) {
       quantity,
       price || null,
       location,
+      tradeTerms || null,
+      paymentMethod || null,
       identity.full_name,
       identity.company,
       identity.website,
@@ -1051,6 +1068,8 @@ async function createPublicOffer(request, env) {
         quantity,
         price,
         delivery_location: location,
+        trade_terms: tradeTerms,
+        payment_method: paymentMethod,
         issued_at: savedOffer.issued_at,
         expires_at: savedOffer.expires_at,
         email: identity.email
@@ -1202,6 +1221,8 @@ async function getPublicSubmissionOffers(env, url) {
         quantity,
         price,
         delivery_location,
+        trade_terms,
+        payment_method,
         issued_at,
         expiry_days,
         expires_at,
@@ -1397,6 +1418,8 @@ function buildOffersCsv(offers) {
     "Quantity (MT)",
     "Price per MT (USD)",
     "Delivery Location",
+    "Delivery Terms",
+    "Payment Method",
     "Issue Date (Dubai)",
     "Expiry Date (Dubai)"
   ];
@@ -1408,6 +1431,8 @@ function buildOffersCsv(offers) {
     offer.quantity,
     offer.price || "On request",
     offer.delivery_location,
+    offer.trade_terms || "",
+    offer.payment_method || "",
     formatDubaiDateTime(offer.issued_at),
     formatDubaiDateTime(offer.expires_at)
   ]);
@@ -1429,6 +1454,8 @@ async function fetchActivePublicOffers(env, product) {
       quantity,
       price,
       delivery_location,
+      trade_terms,
+      payment_method,
       issued_at,
       expires_at
     FROM public_offers
@@ -1499,6 +1526,8 @@ function offerConfirmationText(offer) {
     `Quantity (MT): ${offer.quantity}`,
     `Price per MT (USD): ${offer.price || "On request"}`,
     `Delivery Location: ${offer.delivery_location}`,
+    `Delivery Terms: ${offer.trade_terms || "Not specified"}`,
+    `Payment Method: ${offer.payment_method || "Not specified"}`,
     `Issue Date: ${formatDubaiDateTime(offer.issued_at)}`,
     `Expiry Date: ${formatDubaiDateTime(offer.expires_at)}`,
     "",
@@ -1526,7 +1555,7 @@ function digestText(offers, unsubscribeUrl) {
   const lines = offers.map(offer => [
     `${offer.offer_reference} | ${offer.offer_type} | ${offer.product_name}`,
     `  Quantity (MT): ${offer.quantity} | Price per MT (USD): ${offer.price || "On request"}`,
-    `  Location: ${offer.delivery_location} | Expires: ${formatDubaiDateTime(offer.expires_at)}`
+    `  Location: ${offer.delivery_location} | Terms: ${offer.trade_terms || "-"} | Payment: ${offer.payment_method || "-"} | Expires: ${formatDubaiDateTime(offer.expires_at)}`
   ].join("\n"));
 
   return [
@@ -1549,6 +1578,8 @@ function digestHtml(offers, unsubscribeUrl) {
     ${cell(offer.quantity)}
     ${cell(offer.price || "On request")}
     ${cell(offer.delivery_location)}
+    ${cell(offer.trade_terms || "-")}
+    ${cell(offer.payment_method || "-")}
     ${cell(formatDubaiDateTime(offer.expires_at))}
   </tr>`).join("");
 
@@ -1560,7 +1591,7 @@ function digestHtml(offers, unsubscribeUrl) {
       <thead><tr>
         <th align="left">Reference</th><th align="left">Type</th><th align="left">Product</th>
         <th align="left">Quantity (MT)</th><th align="left">Price (USD)</th>
-        <th align="left">Location</th><th align="left">Expires (Dubai)</th>
+        <th align="left">Location</th><th align="left">Terms</th><th align="left">Payment</th><th align="left">Expires (Dubai)</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>
@@ -1606,6 +1637,8 @@ async function runDailyDigest(env, now = new Date()) {
       quantity,
       price,
       delivery_location,
+      trade_terms,
+      payment_method,
       issued_at,
       expires_at
     FROM public_offers

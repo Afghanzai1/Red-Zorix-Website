@@ -129,6 +129,8 @@ function createDatabase() {
             quantity,
             price,
             delivery_location,
+            trade_terms,
+            payment_method,
             full_name,
             company,
             website,
@@ -160,6 +162,8 @@ function createDatabase() {
             quantity,
             price,
             delivery_location,
+            trade_terms,
+            payment_method,
             full_name,
             company,
             email,
@@ -210,6 +214,8 @@ function createDatabase() {
               quantity,
               price,
               delivery_location,
+              trade_terms,
+              payment_method,
               issued_at,
               expiry_days,
               expires_at,
@@ -221,6 +227,8 @@ function createDatabase() {
               quantity,
               price,
               delivery_location,
+              trade_terms,
+              payment_method,
               issued_at,
               expiry_days,
               expires_at,
@@ -240,6 +248,8 @@ const validOffer = {
   quantity: '50,000 MT per month',
   price: 'On request',
   delivery_location: 'Dubai, UAE',
+  trade_terms: 'CIF',
+  payment_method: 'Bank L/C',
   identity_mode: 'new',
   full_name: 'Public Submitter',
   company: 'Example Trading',
@@ -328,6 +338,8 @@ test('public submission appears in the listing without exposing private fields',
   assert.equal(getResponse.status, 200)
   assert.equal(result.offers.length, 1)
   assert.equal(result.offers[0].offer_reference, 'RZ-000001')
+  assert.equal(result.offers[0].trade_terms, 'CIF')
+  assert.equal(result.offers[0].payment_method, 'Bank L/C')
   assert.equal(result.offers[0].role, validOffer.offer_type)
 
   for (const privateField of [
@@ -560,4 +572,14 @@ test('login and registration routes remain available', async () => {
 
   assert.equal(registrationResponse.status, 400)
   assert.equal(loginResponse.status, 400)
+})
+
+test('public offer rejects delivery terms and payment methods outside the lists', async () => {
+  for (const change of [{ trade_terms: 'ANYTHING' }, { payment_method: 'Bitcoin' }]) {
+    const DB = createDatabase()
+    const response = await postPublicOffer(DB, { ...validOffer, ...change })
+
+    assert.equal(response.status, 400)
+    assert.equal(DB.offers.length, 0)
+  }
 })

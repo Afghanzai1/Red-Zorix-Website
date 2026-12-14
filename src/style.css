@@ -2067,3 +2067,18 @@ button {
     padding: 4px 4px;
   }
 }
+
+/* Phones hide the Location and Expiry columns, so the same details show under the product name. */
+.rz-show-sm {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rz-show-sm {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: #64748b;
+  }
+}
