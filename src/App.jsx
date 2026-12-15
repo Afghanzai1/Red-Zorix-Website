@@ -192,82 +192,6 @@ const whatsappWithCountryCode = form => {
   return local ? `${form.whatsapp_country}${local}` : ''
 }
 
-// Turns the CSV export into tab-separated text, so it pastes into a spreadsheet as a table.
-const csvToTsv = csvText => csvText
-  .replace(/^﻿/, '')
-  .trim()
-  .split(/\r?\n/)
-  .map(line => {
-    const cells = []
-    let cell = ''
-    let quoted = false
-
-    for (let index = 0; index < line.length; index += 1) {
-      const character = line[index]
-
-      if (quoted) {
-        if (character === '"' && line[index + 1] === '"') {
-          cell += '"'
-          index += 1
-        } else if (character === '"') {
-          quoted = false
-        } else {
-          cell += character
-        }
-      } else if (character === '"') {
-        quoted = true
-      } else if (character === ',') {
-        cells.push(cell)
-        cell = ''
-      } else {
-        cell += character
-      }
-    }
-
-    cells.push(cell)
-    return cells.join('\t')
-  })
-  .join('\n')
-
-const copyToClipboard = async text => {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return
-    } catch (error) {
-      // Some phone and in-app browsers refuse the async API; fall through to the older method.
-    }
-  }
-
-  // Older method: select the text inside a hidden field and run the browser's copy command.
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.setAttribute('readonly', '')
-  textarea.style.position = 'fixed'
-  textarea.style.top = '0'
-  textarea.style.left = '0'
-  textarea.style.fontSize = '16px'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.focus()
-  textarea.select()
-  textarea.setSelectionRange(0, text.length)
-
-  let copied = false
-
-  try {
-    copied = document.execCommand('copy')
-  } catch (error) {
-    copied = false
-  }
-
-  document.body.removeChild(textarea)
-
-  if (!copied) {
-    throw new Error('Clipboard copy was not accepted by the browser.')
-  }
-}
-
 function TradingViewChart() {
   const ref = useRef(null)
 
@@ -472,7 +396,6 @@ function App() {
   const [authMessage, setAuthMessage] = useState(null)
   const [offerMessage, setOfferMessage] = useState(null)
   const [publicOfferMessage, setPublicOfferMessage] = useState(null)
-  const [copyFeedback, setCopyFeedback] = useState(null)
   const [pdfBusy, setPdfBusy] = useState('')
   const publicSubmissionKey = useRef(null)
 
@@ -544,19 +467,21 @@ function App() {
     return `${API}/public-offers/export.csv?${params}`
   }
 
-  // Copies all active offers (for the selected product) as a table that pastes into Excel or Google Sheets.
-  const copyOffersTable = async () => {
+  // Downloads all active offers (for the selected product) as an A4 PDF table with the company letterhead.
+  const downloadOffersTable = async () => {
+    setPdfBusy('table')
+
     try {
       const response = await fetch(offersCsvUrl(), { cache: 'no-store', credentials: 'omit' })
-      if (!response.ok) throw new Error('Could not load the offers table.')
-      await copyToClipboard(csvToTsv(await response.text()))
-      setCopyFeedback({
-        reference: 'table',
-        type: 'success',
-        text: 'The offers table was copied. Paste it into Excel or Google Sheets.'
-      })
+      if (!response.ok) throw new Error('Could not load the offers.')
+
+      const csvText = await response.text()
+      const { downloadOffersTablePdf } = await import('./offersTablePdf.js')
+      await downloadOffersTablePdf(csvText, { product: selectedProduct })
     } catch (error) {
-      setCopyFeedback({ reference: 'table', type: 'error', text: error.message })
+      window.alert('The offers PDF could not be created. Please try again.')
+    } finally {
+      setPdfBusy('')
     }
   }
 
@@ -1433,22 +1358,14 @@ function App() {
                       <RefreshCw size={14} /> Refresh
                     </button>
 
-                    <a
-                      className="rz-btn rz-btn-outline"
-                      href={offersCsvUrl()}
-                      download="redzorix-active-offers.csv"
-                      style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                    >
-                      Download CSV
-                    </a>
-
                     <button
                       className="rz-btn rz-btn-outline"
                       type="button"
+                      disabled={pdfBusy === 'table'}
                       style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                      onClick={copyOffersTable}
+                      onClick={downloadOffersTable}
                     >
-                      Copy Table
+                      <Download size={14} /> {pdfBusy === 'table' ? 'Preparing PDF...' : 'Download PDF'}
                     </button>
                   </div>
                 </div>
@@ -1465,12 +1382,6 @@ function App() {
                   </div>
                 ) : (
                   <>
-                  {copyFeedback && (
-                    <div className={`rz-copy-feedback ${copyFeedback.type} rz-copy-banner`} role="status">
-                      {copyFeedback.text}
-                    </div>
-                  )}
-
                   <div className="rz-table-scroll">
                     <table className="rz-table rz-compact-table">
                       <thead>
