@@ -25,7 +25,8 @@ import {
   LogOut,
   UserPlus,
   Filter,
-  Copy,
+  Download,
+  FileDown,
   MessageCircle,
   MapPin
 } from 'lucide-react'
@@ -145,51 +146,28 @@ const PAYMENT_METHOD_OPTIONS = [
   { value: 'By Agreement', label: 'By Agreement (negotiable)' }
 ]
 
-const buildOfferDetailsText = item => [
-  `Offer Reference: ${item.offer_reference}`,
-  `Offer Type: ${item.role}`,
-  `Product: ${item.product_name}`,
-  `Quantity (MT): ${item.quantity}`,
-  `Price per MT (USD): ${item.price || 'On request'}`,
-  `Delivery Location: ${item.delivery_location}`,
-  `Delivery Terms: ${item.trade_terms || 'Not specified'}`,
-  `Payment Method: ${item.payment_method || 'Not specified'}`,
-  `Issue Date: ${formatDate(item.issued_at)}`,
-  `Expiry Date: ${formatDate(item.expires_at)}`,
-  `Status: ${item.status}`
-].join('\n')
+// Creates the A4 offer PDF. The PDF code loads only when someone asks for a PDF.
+const downloadOfferPdfFile = async offer => {
+  const { downloadOfferPdf } = await import('./offerPdf.js')
+  await downloadOfferPdf(offer)
+}
 
-const COMPANY_EMAIL = 'info@redzorix.com'
-const COMPANY_WEBSITE = 'https://redzorix.com'
-const COMPANY_LOGO_URL = 'https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg'
+const offerPdfFromListItem = item => ({
+  offerReference: item.offer_reference,
+  offerType: item.role,
+  product: item.product_name,
+  quantity: item.quantity,
+  price: item.price,
+  location: item.delivery_location,
+  tradeTerms: item.trade_terms,
+  paymentMethod: item.payment_method,
+  issuedAt: item.issued_at,
+  expiresAt: item.expires_at,
+  status: item.status
+})
 
 // Cloudflare Turnstile site key (public). Leave empty to keep the offer form without the check.
 const TURNSTILE_SITE_KEY = ''
-
-// Full offer content plus company identity, so a copied or forwarded confirmation is self-explanatory.
-const buildConfirmationText = details => [
-  'RED ZORIX OIL TRADING LLC',
-  'ENERGY · TRADE · PARTNERSHIP',
-  `Website: ${COMPANY_WEBSITE}`,
-  `Email: ${COMPANY_EMAIL}`,
-  `WhatsApp: ${COMPANY_WHATSAPP_DISPLAY}`,
-  `Logo: ${COMPANY_LOGO_URL}`,
-  '',
-  'OFFER CONFIRMATION',
-  `Offer Reference: ${details.offerReference}`,
-  ...(details.memberReference ? [`Member Reference Number: ${details.memberReference}`] : []),
-  `Offer Type: ${details.offerType}`,
-  `Product: ${details.product}`,
-  `Quantity (MT): ${details.quantity}`,
-  `Price per MT (USD): ${details.price || 'On request'}`,
-  `Delivery Location: ${details.location}`,
-  `Delivery Terms: ${details.tradeTerms || 'Not specified'}`,
-  `Payment Method: ${details.paymentMethod || 'Not specified'}`,
-  `Issue Date: ${formatDate(details.issuedAt)}`,
-  `Expiry Date: ${formatDate(details.expiresAt)}`,
-  '',
-  'Thank you for your connection and trust.'
-].join('\n')
 
 const WHATSAPP_COUNTRY_CODES = [
   { code: '+971', label: 'UAE +971' },
@@ -253,20 +231,36 @@ const csvToTsv = csvText => csvText
 
 const copyToClipboard = async text => {
   if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(text)
-    return
+    try {
+      await navigator.clipboard.writeText(text)
+      return
+    } catch (error) {
+      // Some phone and in-app browsers refuse the async API; fall through to the older method.
+    }
   }
 
-  // Fallback for browsers or non-HTTPS contexts without the async Clipboard API.
+  // Older method: select the text inside a hidden field and run the browser's copy command.
   const textarea = document.createElement('textarea')
   textarea.value = text
   textarea.setAttribute('readonly', '')
   textarea.style.position = 'fixed'
+  textarea.style.top = '0'
+  textarea.style.left = '0'
+  textarea.style.fontSize = '16px'
   textarea.style.opacity = '0'
   document.body.appendChild(textarea)
+  textarea.focus()
   textarea.select()
+  textarea.setSelectionRange(0, text.length)
 
-  const copied = document.execCommand('copy')
+  let copied = false
+
+  try {
+    copied = document.execCommand('copy')
+  } catch (error) {
+    copied = false
+  }
+
   document.body.removeChild(textarea)
 
   if (!copied) {
@@ -479,7 +473,7 @@ function App() {
   const [offerMessage, setOfferMessage] = useState(null)
   const [publicOfferMessage, setPublicOfferMessage] = useState(null)
   const [copyFeedback, setCopyFeedback] = useState(null)
-  const [confirmationCopied, setConfirmationCopied] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState('')
   const publicSubmissionKey = useRef(null)
 
   const [authMode, setAuthMode] = useState('login')
@@ -1065,7 +1059,6 @@ function App() {
         ? result.member_reference_no
         : publicOffer.member_reference_no.trim().toUpperCase()
 
-      setConfirmationCopied(false)
       setPublicOfferMessage({
         type: 'success',
         text: publicOffer.identity_mode === 'new'
@@ -1102,30 +1095,15 @@ function App() {
     }
   }
 
-  const copyConfirmation = async () => {
-    try {
-      await copyToClipboard(buildConfirmationText(publicOfferMessage.details))
-      setConfirmationCopied(true)
-    } catch (error) {
-      setConfirmationCopied(false)
-      window.alert('This browser did not accept the copy. Please try again.')
-    }
-  }
+  const downloadPdf = async (key, offer) => {
+    setPdfBusy(key)
 
-  const copyOfferDetails = async item => {
     try {
-      await copyToClipboard(buildOfferDetailsText(item))
-      setCopyFeedback({
-        reference: item.offer_reference,
-        type: 'success',
-        text: `Details for ${item.offer_reference} copied to clipboard.`
-      })
+      await downloadOfferPdfFile(offer)
     } catch (error) {
-      setCopyFeedback({
-        reference: item.offer_reference,
-        type: 'error',
-        text: 'Could not copy automatically. Please select the offer row and copy it manually.'
-      })
+      window.alert('The PDF could not be created. Please try again.')
+    } finally {
+      setPdfBusy('')
     }
   }
 
@@ -1502,10 +1480,10 @@ function App() {
                           <th>Product</th>
                           <th>Qty (MT)</th>
                           <th>Price (USD/MT)</th>
-                          <th className="rz-hide-sm">Location</th>
-                          <th className="rz-hide-sm">Terms</th>
-                          <th className="rz-hide-sm">Payment</th>
-                          <th className="rz-hide-sm">Expiry</th>
+                          <th>Location</th>
+                          <th>Terms</th>
+                          <th>Payment</th>
+                          <th>Expiry</th>
                           <th>Status</th>
                           <th>Actions</th>
                         </tr>
@@ -1521,18 +1499,13 @@ function App() {
                               <span className="rz-sub">{formatDate(item.issued_at)}</span>
                             </td>
                             <td>{item.role}</td>
-                            <td className="rz-product-cell">
-                              {item.product_name}
-                              <span className="rz-sub rz-show-sm">Delivery: {item.delivery_location}</span>
-                              <span className="rz-sub rz-show-sm">Terms: {item.trade_terms || '-'} · Payment: {item.payment_method || '-'}</span>
-                              <span className="rz-sub rz-show-sm">Expires: {formatDate(item.expires_at)}</span>
-                            </td>
+                            <td className="rz-product-cell">{item.product_name}</td>
                             <td>{item.quantity}</td>
                             <td className="rz-price-cell">{item.price || 'On request'}</td>
-                            <td className="rz-hide-sm">{item.delivery_location}</td>
-                            <td className="rz-hide-sm">{item.trade_terms || '-'}</td>
-                            <td className="rz-hide-sm">{item.payment_method || '-'}</td>
-                            <td className="rz-hide-sm">{formatDate(item.expires_at)}</td>
+                            <td className="rz-loc-cell">{item.delivery_location}</td>
+                            <td className="rz-nowrap-cell">{item.trade_terms || '-'}</td>
+                            <td className="rz-pay-cell">{item.payment_method || '-'}</td>
+                            <td className="rz-nowrap-cell">{formatDate(item.expires_at)}</td>
                             <td>
                               <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
                                 {item.status}
@@ -1542,11 +1515,12 @@ function App() {
                               <button
                                 className="rz-icon-btn"
                                 type="button"
-                                title="Copy Offer Details"
-                                aria-label="Copy Offer Details"
-                                onClick={() => copyOfferDetails(item)}
+                                title="Download PDF"
+                                aria-label="Download PDF"
+                                disabled={pdfBusy === item.offer_reference}
+                                onClick={() => downloadPdf(item.offer_reference, offerPdfFromListItem(item))}
                               >
-                                <Copy size={14} />
+                                <FileDown size={14} />
                               </button>
                               <a
                                 className="rz-icon-btn rz-icon-wa"
@@ -2091,19 +2065,11 @@ function App() {
                           <button
                             type="button"
                             className="rz-btn rz-btn-gold"
-                            onClick={copyConfirmation}
+                            disabled={pdfBusy === 'confirmation'}
+                            onClick={() => downloadPdf('confirmation', publicOfferMessage.details)}
                           >
-                            {confirmationCopied ? 'Copied' : 'Copy Confirmation'}
+                            <Download size={16} /> {pdfBusy === 'confirmation' ? 'Preparing PDF...' : 'Download PDF'}
                           </button>
-                          <a
-                            className="rz-btn"
-                            href={`https://wa.me/?text=${encodeURIComponent(buildConfirmationText(publicOfferMessage.details))}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ background: '#25D366', color: '#ffffff', border: 'none' }}
-                          >
-                            Share on WhatsApp
-                          </a>
                         </div>
 
                         <p className="rz-thanks">
