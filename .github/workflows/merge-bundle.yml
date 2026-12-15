@@ -1,0 +1,39 @@
+name: Merge update bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: Bundle file name on the offer-fixes branch
+        default: rzfix3.bundle
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Read the bundle from offer-fixes
+        env:
+          BUNDLE: ${{ inputs.bundle }}
+        run: |
+          git fetch origin offer-fixes
+          git show "origin/offer-fixes:$BUNDLE" > /tmp/update.bundle
+          git bundle verify /tmp/update.bundle
+
+      - name: Merge into main
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git fetch /tmp/update.bundle main:incoming
+          git log --oneline main..incoming
+          git merge incoming --no-edit
+          git push origin main
