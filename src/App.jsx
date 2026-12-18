@@ -370,7 +370,6 @@ function HomeNewsStrip() {
 }
 
 function App() {
-  const isOffersPage = (window.location.pathname.replace(/\/+$/, '') || '/') === '/offers'
   const [offers, setOffers] = useState([])
   const [loadingOffers, setLoadingOffers] = useState(true)
   const [offersError, setOffersError] = useState('')
@@ -1048,17 +1047,8 @@ function App() {
   return (
     <div className={[
       "rz-site",
-      isOffersPage && "rz-offers-page",
       publicFormOpen && "rz-submit-page"
     ].filter(Boolean).join(" ")}>
-      {isOffersPage && <style>{`.rz-offers-page main > section:not(#products-offers) { display: none !important; }
-.rz-offers-page #products-offers > .rz-container > .rz-section-head { display: none !important; }
-.rz-offers-page #products-offers .rz-public-offers-grid > form.rz-offers-wrap { display: none !important; }
-.rz-offers-page #products-offers .rz-submit-block { display: none !important; }
-.rz-offers-page #products-offers .rz-published-block .rz-offers-top > div:last-child > button:first-child { display: none !important; }
-.rz-offers-page #public-offer-terms,
-.rz-offers-page #member-account { display: none !important; }`}</style>}
-
       {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account { display: none !important; }`}</style>}
       <header className="rz-header">
         <div className="rz-container rz-nav">
@@ -1089,7 +1079,6 @@ function App() {
           </button>
 
           <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
-            <a href="/offers" onClick={closeMenu}>OFFERS</a>
             <a href="#about" onClick={closeMenu}>About Red Zorix</a>
             <a href="#products-offers" onClick={closeMenu}>
               Products & Offers
