@@ -2047,6 +2047,72 @@ function App() {
           </div>
         </section>
 
+        {/* PROFESSIONAL OIL TRADING COORDINATION */}
+
+        <section className="rz-section rz-section-white" id="about">
+          <div className="rz-container">
+
+            <div className="rz-section-head">
+              <div className="rz-kicker">About Red Zorix</div>
+              <h2>Professional Oil Trading Coordination</h2>
+              <p>
+                Commercial decisions should be based on evidence,
+                realistic procedures and risk awareness—not unsupported promises.
+              </p>
+            </div>
+
+            <div className="rz-about-grid">
+
+              <div className="rz-panel">
+                <h3>Our Role</h3>
+
+                <p>
+                  RED ZORIX OIL TRADING LLC operates from Dubai, UAE.
+                  We work to identify relevant buyer and seller interests,
+                  clarify commercial requirements and coordinate communication
+                  and transaction steps where there is a workable basis.
+                </p>
+
+                <p>
+                  Our role in each transaction is defined by the actual mandate,
+                  authority, documentation and written agreement between the parties.
+                </p>
+              </div>
+
+              <div className="rz-panel">
+                <h3>Our Working Principles</h3>
+
+                <div className="rz-check-list">
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Evidence before claims and commitments.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Clear identification of buyer, seller and intermediary roles.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Practical review of procedures and transaction risks.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Transparent communication and documented responsibilities.
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+
+          </div>
+        </section>
+
+        
+
         {/* SERVICES */}
 
         <section className="rz-section" id="services">
@@ -2426,69 +2492,4 @@ function App() {
   )
 }
 
-export default App        {/* ABOUT RED ZORIX */}
-
-              <section className="rz-section rz-section-white" id="about">
-          <div className="rz-container">
-
-            <div className="rz-section-head">
-              <div className="rz-kicker">About Red Zorix</div>
-              <h2>Professional Oil Trading Coordination</h2>
-              <p>
-                Commercial decisions should be based on evidence,
-                realistic procedures and risk awareness—not unsupported promises.
-              </p>
-            </div>
-
-            <div className="rz-about-grid">
-
-              <div className="rz-panel">
-                <h3>Our Role</h3>
-
-                <p>
-                  RED ZORIX OIL TRADING LLC operates from Dubai, UAE.
-                  We work to identify relevant buyer and seller interests,
-                  clarify commercial requirements and coordinate communication
-                  and transaction steps where there is a workable basis.
-                </p>
-
-                <p>
-                  Our role in each transaction is defined by the actual mandate,
-                  authority, documentation and written agreement between the parties.
-                </p>
-              </div>
-
-              <div className="rz-panel">
-                <h3>Our Working Principles</h3>
-
-                <div className="rz-check-list">
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Evidence before claims and commitments.
-                  </div>
-
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Clear identification of buyer, seller and intermediary roles.
-                  </div>
-
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Practical review of procedures and transaction risks.
-                  </div>
-
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Transparent communication and documented responsibilities.
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-
-          </div>
-        </section>
-
-
-
+export default App
