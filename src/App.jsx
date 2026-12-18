@@ -1059,7 +1059,7 @@ function App() {
 .rz-offers-page #public-offer-terms,
 .rz-offers-page #member-account { display: none !important; }`}</style>}
 
-      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about { display: none !important; }`}</style>}
+      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account { display: none !important; }`}</style>}
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
