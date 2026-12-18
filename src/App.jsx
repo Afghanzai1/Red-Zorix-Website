@@ -2059,72 +2059,7 @@ function App() {
 
         
 
-        {/* SERVICES */}
 
-        <section className="rz-section" id="services">
-          <div className="rz-container">
-
-            <div className="rz-section-head">
-              <div className="rz-kicker">What We Do</div>
-              <h2>Our Commercial Services</h2>
-              <p>
-                Practical support for international oil and petroleum
-                product transactions, subject to agreed scope and mandate.
-              </p>
-            </div>
-
-            <div className="rz-services-grid">
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <Droplets size={25} />
-                </div>
-                <h3>Oil Trading</h3>
-                <p>
-                  Crude oil and refined petroleum product trading
-                  opportunities, based on product specifications,
-                  commercial terms and counterparty requirements.
-                </p>
-              </div>
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <Handshake size={25} />
-                </div>
-                <h3>Commercial Coordination</h3>
-                <p>
-                  Communication and coordination between buyers,
-                  sellers and authorized commercial representatives.
-                </p>
-              </div>
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <ShieldCheck size={25} />
-                </div>
-                <h3>Commercial Risk Awareness</h3>
-                <p>
-                  Review of available transaction information,
-                  identification of potential risks and support
-                  for more structured commercial decisions.
-                </p>
-              </div>
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <FileText size={25} />
-                </div>
-                <h3>Transaction Documentation</h3>
-                <p>
-                  Support in organizing commercial requirements,
-                  reviewing transaction procedures and coordinating
-                  documentation between relevant parties.
-                </p>
-              </div>
-
-            </div>
-          </div>
-        </section>
 
         {/* PARTNER PLATFORMS */}
 
@@ -2396,6 +2331,71 @@ function App() {
                 </div>
               </div>
             </section>
+
+        <section className="rz-section" id="services">
+          <div className="rz-container">
+
+            <div className="rz-section-head">
+              <div className="rz-kicker">What We Do</div>
+              <h2>Our Commercial Services</h2>
+              <p>
+                Practical support for international oil and petroleum
+                product transactions, subject to agreed scope and mandate.
+              </p>
+            </div>
+
+            <div className="rz-services-grid">
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Droplets size={25} />
+                </div>
+                <h3>Oil Trading</h3>
+                <p>
+                  Crude oil and refined petroleum product trading
+                  opportunities, based on product specifications,
+                  commercial terms and counterparty requirements.
+                </p>
+              </div>
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Handshake size={25} />
+                </div>
+                <h3>Commercial Coordination</h3>
+                <p>
+                  Communication and coordination between buyers,
+                  sellers and authorized commercial representatives.
+                </p>
+              </div>
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <ShieldCheck size={25} />
+                </div>
+                <h3>Commercial Risk Awareness</h3>
+                <p>
+                  Review of available transaction information,
+                  identification of potential risks and support
+                  for more structured commercial decisions.
+                </p>
+              </div>
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <FileText size={25} />
+                </div>
+                <h3>Transaction Documentation</h3>
+                <p>
+                  Support in organizing commercial requirements,
+                  reviewing transaction procedures and coordinating
+                  documentation between relevant parties.
+                </p>
+              </div>
+
+            </div>
+          </div>
+        </section>
 
         <section className="rz-section" id="documents">
           <div className="rz-container">
