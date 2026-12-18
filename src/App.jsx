@@ -1934,30 +1934,7 @@ function App() {
               </ul>
             </div>
 
-            <div style={{ height: 24 }} />
 
-            {/* 4. OILDEXT PROMO (RED ZORIX does not use member login) */}
-
-            <div className="rz-panel rz-member-block" id="member-account">
-              <div className="rz-oildext-promo">
-                <h3>Join OILDEXT – Get Your Oil Business Listed</h3>
-
-                <p dir="rtl" lang="fa">
-   If you would like your company name, address, website link, and WhatsApp number to be registered and published on the OILDEXT platform as an entity active in the oil trade, please register via the link below.
-                </p>
-
-                <a
-                  className="rz-btn rz-btn-gold"
-                  href={OILDEXT_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  REGISTER ON OILDEXT <ArrowRight size={15} />
-                </a>
-
-                <small className="rz-promo-url">www.oildext.online</small>
-              </div>
-            </div>
 
 
           </div>
