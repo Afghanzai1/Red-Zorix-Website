@@ -408,25 +408,6 @@ function App() {
   const [myOffers, setMyOffers] = useState([])
   const [loadingMyOffers, setLoadingMyOffers] = useState(false)
 
-  // Ensure direct links and browser hash navigation land on the Offers section after React renders.
-  useEffect(() => {
-    const scrollToOffersHash = () => {
-      if (window.location.hash !== '#products-offers') return
-      requestAnimationFrame(() => {
-        const target = document.getElementById('products-offers')
-        if (!target) return
-        const header = document.querySelector('.rz-header')
-        const headerHeight = header?.getBoundingClientRect().height || 0
-        const top = window.scrollY + target.getBoundingClientRect().top - headerHeight - 12
-        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
-      })
-    }
-
-    scrollToOffersHash()
-    window.addEventListener('hashchange', scrollToOffersHash)
-    return () => window.removeEventListener('hashchange', scrollToOffersHash)
-  }, [])
-
   const [showAboutUs, setShowAboutUs] = useState(false)
   const [pdfView, setPdfView] = useState(null)
 
@@ -1066,17 +1047,18 @@ function App() {
   return (
     <div className={[
       "rz-site",
-      !["/news", "/oildext"].includes(window.location.pathname.replace(/\/+$/, "") || "/") && "rz-home-page",
+      !["/news", "/oildext", "/offers"].includes(window.location.pathname.replace(/\/+$/, "") || "/") && "rz-home-page",
       publicFormOpen && "rz-submit-page",
       window.location.pathname.replace(/\/+$/, "") === "/news" && "rz-news-page",
-      window.location.pathname.replace(/\/+$/, "") === "/oildext" && "rz-oildext-page"
+      window.location.pathname.replace(/\/+$/, "") === "/oildext" && "rz-oildext-page",
+      window.location.pathname.replace(/\/+$/, "") === "/offers" && "rz-offers-page"
     ].filter(Boolean).join(" ")}>
-      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account, .rz-submit-page #products-offers ~ section { display: none !important; }`}</style>}
+      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account, .rz-submit-page #offers ~ section { display: none !important; }`}</style>}
       <style>{`.rz-home-page #news, .rz-home-page #oildext-page { display: none !important; }
-      .rz-home-page:has(#products-offers:target) #home { display: none !important; }
-      .rz-home-page #products-offers:target ~ section { display: none !important; }
-      .rz-news-page main > section:not(#news), .rz-oildext-page main > section:not(#oildext-page) { display: none !important; }
-      .rz-news-page #news, .rz-oildext-page #oildext-page { display: block !important; }`}</style>
+      .rz-home-page:has(#offers:target) #home { display: none !important; }
+      .rz-home-page #offers:target ~ section { display: none !important; }
+      .rz-news-page main > section:not(#news), .rz-oildext-page main > section:not(#oildext-page), .rz-offers-page main > section:not(#offers) { display: none !important; }
+      .rz-news-page #news, .rz-oildext-page #oildext-page, .rz-offers-page #offers { display: block !important; }`}</style>
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
@@ -1107,7 +1089,7 @@ function App() {
 
           <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
             <a href="#about" onClick={closeMenu}>About Red Zorix</a>
-            <a href="#products-offers" onClick={closeMenu}>Offers</a>
+            <a href="/offers" onClick={closeMenu}>Offers</a>
 
             <a href="/news" onClick={closeMenu}>
               News
@@ -1225,7 +1207,7 @@ function App() {
 
         {/* PRODUCTS, PUBLISHED OFFERS, SUBMIT OFFER */}
 
-        <section className="rz-section" id="products-offers">
+        <section className="rz-section" id="offers">
           <div className="rz-container">
 
             <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 18 }}>
@@ -2470,7 +2452,7 @@ function App() {
           <div className="rz-footer-links">
             <a href="#home">Home</a>
             <a href="#about">About Red Zorix</a>
-            <a href="#products-offers">Offers</a>
+            <a href="/offers">Offers</a>
             <a href="/news">News</a>
             <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
               Oil Academy
