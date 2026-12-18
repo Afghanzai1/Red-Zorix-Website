@@ -1080,7 +1080,7 @@ function App() {
           </button>
 
           <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
-            <a href="#about" onClick={closeMenu}>About Red Zorix</a>\n            <a href="/offers" onClick={closeMenu}>OFFERS</a>
+            <a href="#about" onClick={closeMenu}>About Red Zorix</a>
             <a href="#products-offers" onClick={closeMenu}>
               Products & Offers
             </a>
