@@ -1139,9 +1139,9 @@ function App() {
               </p>
 
               <div className="rz-actions">
-                <a className="rz-btn rz-btn-gold" href="#products-offers">
-                  Explore Oil Offers <ArrowRight size={16} />
-                </a>
+                <button className="rz-btn rz-btn-gold" type="button" onClick={openPublicOfferForm}>
+                  Submit Your Oil Offer <ArrowRight size={16} />
+                </button>
 
                 <a className="rz-btn rz-btn-outline" href="#contact">
                   Contact Us
