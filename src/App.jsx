@@ -1047,9 +1047,15 @@ function App() {
   return (
     <div className={[
       "rz-site",
-      publicFormOpen && "rz-submit-page"
+      !["/news", "/oildext"].includes(window.location.pathname.replace(/\/+$/, "") || "/") && "rz-home-page",
+      publicFormOpen && "rz-submit-page",
+      window.location.pathname.replace(/\/+$/, "") === "/news" && "rz-news-page",
+      window.location.pathname.replace(/\/+$/, "") === "/oildext" && "rz-oildext-page"
     ].filter(Boolean).join(" ")}>
       {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account, .rz-submit-page #products-offers ~ section { display: none !important; }`}</style>}
+      <style>{`.rz-home-page #news { display: none !important; }
+      .rz-news-page main > section:not(#news), .rz-oildext-page main > section:not(#oildext-page) { display: none !important; }
+      .rz-news-page #news, .rz-oildext-page #oildext-page { display: block !important; }`}</style>
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
@@ -1085,8 +1091,8 @@ function App() {
               Products & Offers
             </a>
 
-            <a href="#news" onClick={closeMenu}>
-              News & Analysis
+            <a href="/news" onClick={closeMenu}>
+              News
             </a>
             <a
               href="#about-us"
@@ -1105,7 +1111,7 @@ function App() {
             <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
               Oil Academy
             </a>
-            <a href={OILDEXT_URL} target="_blank" rel="noreferrer">
+            <a href="/oildext" onClick={closeMenu}>
               OILDEXT
             </a>
           </nav>
@@ -2133,25 +2139,40 @@ function App() {
                 </a>
               </div>
 
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <Globe2 size={25} />
-                </div>
-                <h3>OILDEXT</h3>
-                <p>
-                  A dedicated platform for oil market buyers,
-                  sellers and intermediaries.
-                </p>
-                <a
-                  className="rz-btn rz-btn-gold"
-                  href={OILDEXT_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Visit OILDEXT <ArrowRight size={15} />
-                </a>
-              </div>
+            </div>
+          </div>
+        </section>
 
+        {/* OILDEXT DEDICATED PAGE */}
+        <section className="rz-section rz-section-white" id="oildext-page">
+          <div className="rz-container">
+            <div className="rz-section-head">
+              <div className="rz-kicker">RED ZORIX Digital Platform</div>
+              <h2>Join OILDEXT – Get Your Oil Business Listed</h2>
+              <p>
+                If you would like your company name, address, website link, and
+                WhatsApp number to be registered and published on the OILDEXT
+                platform as an entity active in the oil trade, please register
+                via the link below.
+              </p>
+            </div>
+            <div className="rz-panel">
+              <h3>OILDEXT – Oil Market Business Directory</h3>
+              <p>
+                A dedicated platform for oil market buyers, sellers,
+                brokers and intermediaries to present their business
+                information and connect with relevant market participants.
+              </p>
+              <a className="rz-btn rz-btn-gold" href={OILDEXT_URL} target="_blank" rel="noreferrer">
+                REGISTER ON OILDEXT <ArrowRight size={15} />
+              </a>
+            </div>
+            <div className="rz-disclaimer rz-notice-block" style={{ marginTop: 20 }}>
+              OILDEXT directory listings are provided for business information
+              and connection purposes. Publication does not constitute
+              independent verification, certification, endorsement or a
+              guarantee of any company, product or transaction. Users must
+              conduct their own due diligence.
             </div>
           </div>
         </section>
@@ -2432,11 +2453,11 @@ function App() {
             <a href="#home">Home</a>
             <a href="#about">About Red Zorix</a>
             <a href="#products-offers">Products & Offers</a>
-            <a href="#news">News & Analysis</a>
+            <a href="/news">News</a>
             <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
               Oil Academy
             </a>
-            <a href={OILDEXT_URL} target="_blank" rel="noreferrer">
+            <a href="/oildext">
               OILDEXT
             </a>
             <a href="#contact">Contact</a>
