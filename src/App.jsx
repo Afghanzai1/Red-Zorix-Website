@@ -2440,7 +2440,7 @@ function App() {
                     </tr>
                     <tr>
                       <td>Visual Messages - Master Book</td>
-                      <td><button type="button" onClick={() => setPdfView({ title: "Visual Messages - Master Book", file: "Red_Zorix_Visual_Messages_Master_Book.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
+                      <td><button type="button" onClick={() => setPdfView({ title: "Visual Messages - Master Book", file: "Red Zorix Complete Book with Cover.pdf" })} style={{ background: "#1d3b58", color: "#ffffff", border: "none", borderRadius: 8, padding: "8px 14px", cursor: "pointer", fontWeight: 600 }}>View ↗</button></td>
                     </tr>
                     <tr>
                       <td>Website Policy (Oct 2026)</td>
