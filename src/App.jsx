@@ -1046,7 +1046,11 @@ function App() {
   }
 
   return (
-    <div className={isOffersPage ? "rz-site rz-offers-page" : "rz-site"}>
+    <div className={[
+      "rz-site",
+      isOffersPage && "rz-offers-page",
+      publicFormOpen && "rz-submit-page"
+    ].filter(Boolean).join(" ")}>
       {isOffersPage && <style>{`.rz-offers-page main > section:not(#products-offers) { display: none !important; }
 .rz-offers-page #products-offers > .rz-container > .rz-section-head { display: none !important; }
 .rz-offers-page #products-offers .rz-public-offers-grid > form.rz-offers-wrap { display: none !important; }
@@ -1055,6 +1059,7 @@ function App() {
 .rz-offers-page #public-offer-terms,
 .rz-offers-page #member-account { display: none !important; }`}</style>}
 
+      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about { display: none !important; }`}</style>}
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
