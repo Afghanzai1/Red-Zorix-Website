@@ -379,7 +379,7 @@ function App() {
   const [totalPublicOffers, setTotalPublicOffers] = useState(0)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
-  const [publicFormOpen, setPublicFormOpen] = useState(false)
+  const [publicFormOpen, setPublicFormOpen] = useState(isOffersPage)
   const [turnstileToken, setTurnstileToken] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
