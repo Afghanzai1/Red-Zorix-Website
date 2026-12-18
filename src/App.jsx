@@ -1214,6 +1214,16 @@ function App() {
         <section className="rz-section" id="products-offers">
           <div className="rz-container">
 
+            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 18 }}>
+              <button
+                className="rz-btn rz-btn-gold"
+                type="button"
+                onClick={openPublicOfferForm}
+              >
+                Register an Oil Offer <Send size={15} />
+              </button>
+            </div>
+
             <div className="rz-section-head">
               <div className="rz-kicker">Products & Commercial Exchange</div>
               <h2>Oil Products & Live Commercial Offers</h2>
@@ -1470,6 +1480,484 @@ function App() {
               </form>
 
               <div style={{ height: 28 }} />
+
+              {/* 2. SUBMIT OFFER (displayed after published offers) */}
+
+              <div className="rz-panel rz-submit-block" id="submit-offer">
+              {publicFormOpen ? (
+                <>
+              <div className="rz-public-form-header">
+                <h3>Submit Your Oil Seller Offer or Oil Buyer Request</h3>
+                <button
+                  className="rz-btn rz-btn-outline"
+                  type="button"
+                  onClick={() => setPublicFormOpen(false)}
+                >
+                  Close Form
+                </button>
+              </div>
+              <p>
+                Register your identity for your first offer, or enter your
+                Member Reference Number if you have registered before.
+              </p>
+
+              <form onSubmit={submitPublicOffer}>
+                <div className="rz-form-grid">
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_type">Offer Type *</label>
+                    <select
+                      id="public_offer_type"
+                      name="offer_type"
+                      value={publicOffer.offer_type}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="Seller Offer">Seller Offer</option>
+                      <option value="Buyer Request">Buyer Request</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_expiry_days">Expiry Period *</label>
+                    <select
+                      id="public_expiry_days"
+                      name="expiry_days"
+                      value={publicOffer.expiry_days}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      {[1, 3, 5, 7, 10, 15].map(days => (
+                        <option key={days} value={days}>
+                          {days} day{days === 1 ? '' : 's'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_product">Product *</label>
+                    <select
+                      id="public_offer_product"
+                      name="product_name"
+                      value={publicOffer.product_name}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      {products.map(product => (
+                        <option key={product} value={product}>
+                          {product}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {publicOffer.product_name === 'Other Products' && (
+                    <div className="rz-field rz-field-full">
+                      <label htmlFor="public_custom_product">
+                        Enter Product Name *
+                      </label>
+                      <input
+                        id="public_custom_product"
+                        type="text"
+                        value={customPublicProduct}
+                        onChange={event => setCustomPublicProduct(event.target.value)}
+                        maxLength={150}
+                        placeholder="Enter the product name"
+                        required
+                      />
+                    </div>
+                  )}
+
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_quantity">
+                      Quantity (MT) *
+                    </label>
+                    <input
+                      id="public_offer_quantity"
+                      name="quantity"
+                      value={publicOffer.quantity}
+                      onChange={updatePublicOffer}
+                      maxLength={100}
+                      placeholder="e.g. 50,000 MT per month"
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_offer_price">Price per MT (USD)</label>
+                    <input
+                      id="public_offer_price"
+                      name="price"
+                      value={publicOffer.price}
+                      onChange={updatePublicOffer}
+                      maxLength={100}
+                      placeholder="Leave blank if available on request"
+                    />
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="public_delivery_location">
+                      Delivery Location *
+                    </label>
+                    <input
+                      id="public_delivery_location"
+                      name="delivery_location"
+                      value={publicOffer.delivery_location}
+                      onChange={updatePublicOffer}
+                      maxLength={200}
+                      placeholder="Port, city, and country"
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_trade_terms">Delivery Terms *</label>
+                    <select
+                      id="public_trade_terms"
+                      name="trade_terms"
+                      value={publicOffer.trade_terms}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="">Select delivery terms</option>
+                      {TRADE_TERMS_OPTIONS.map(item => (
+                        <option key={item.value} value={item.value}>{item.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_payment_method">Payment Method *</label>
+                    <select
+                      id="public_payment_method"
+                      name="payment_method"
+                      value={publicOffer.payment_method}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="">Select payment method</option>
+                      {PAYMENT_METHOD_OPTIONS.map(item => (
+                        <option key={item.value} value={item.value}>{item.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="public_identity_mode">Submitter Identity *</label>
+                    <select
+                      id="public_identity_mode"
+                      name="identity_mode"
+                      value={publicOffer.identity_mode}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="new">Register a new identity</option>
+                      <option value="reference">I already have a Member Reference Number</option>
+                    </select>
+                  </div>
+
+                  {publicOffer.identity_mode === 'new' ? (
+                    <>
+                  <div className="rz-field">
+                    <label htmlFor="public_full_name">Full Name *</label>
+                    <input
+                      id="public_full_name"
+                      name="full_name"
+                      value={publicOffer.full_name}
+                      onChange={updatePublicOffer}
+                      autoComplete="name"
+                      maxLength={150}
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_company">Company</label>
+                    <input
+                      id="public_company"
+                      name="company"
+                      value={publicOffer.company}
+                      onChange={updatePublicOffer}
+                      autoComplete="organization"
+                      maxLength={150}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_website">Company Website 1 (optional)</label>
+                    <input
+                      id="public_website"
+                      name="website"
+                      type="url"
+                      value={publicOffer.website}
+                      onChange={updatePublicOffer}
+                      placeholder="www.example.com"
+                      maxLength={200}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_website_2">Company Website 2 (optional)</label>
+                    <input
+                      id="public_website_2"
+                      name="website_2"
+                      type="url"
+                      value={publicOffer.website_2}
+                      onChange={updatePublicOffer}
+                      placeholder="www.example2.com"
+                      maxLength={200}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_identity_role">Your Role *</label>
+                    <select
+                      id="public_identity_role"
+                      name="identity_role"
+                      value={publicOffer.identity_role}
+                      onChange={updatePublicOffer}
+                      required
+                    >
+                      <option value="Buyer">Buyer</option>
+                      <option value="Seller">Seller</option>
+                      <option value="Broker">Broker</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_capacity">Authority Level (optional)</label>
+                    <select
+                      id="public_capacity"
+                      name="capacity"
+                      value={publicOffer.capacity}
+                      onChange={updatePublicOffer}
+                    >
+                      <option value="">Not specified</option>
+                      <option value="Title Owner">Title Owner – holds the product/title directly</option>
+                      <option value="Authorized Representative">Authorized Representative – has written authority from the owner</option>
+                      <option value="Broker">Broker – arranges the deal, does not hold the title</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_country">Country *</label>
+                    <input
+                      id="public_country"
+                      name="country"
+                      value={publicOffer.country}
+                      onChange={updatePublicOffer}
+                      autoComplete="country-name"
+                      maxLength={100}
+                      required
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_email">Business Email</label>
+                    <input
+                      id="public_email"
+                      name="email"
+                      type="email"
+                      value={publicOffer.email}
+                      onChange={updatePublicOffer}
+                      autoComplete="email"
+                      maxLength={254}
+                    />
+                  </div>
+
+                  <div className="rz-field">
+                    <label htmlFor="public_whatsapp">WhatsApp (with country code)</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <select
+                        name="whatsapp_country"
+                        aria-label="Country code"
+                        value={publicOffer.whatsapp_country}
+                        onChange={updatePublicOffer}
+                        style={{ flex: '0 0 auto', maxWidth: 170 }}
+                      >
+                        {WHATSAPP_COUNTRY_CODES.map(item => (
+                          <option key={item.code} value={item.code}>{item.label}</option>
+                        ))}
+                      </select>
+                      <input
+                        id="public_whatsapp"
+                        name="whatsapp"
+                        type="tel"
+                        inputMode="numeric"
+                        value={publicOffer.whatsapp}
+                        onChange={updatePublicOffer}
+                        placeholder="e.g. 585279898"
+                        maxLength={20}
+                        style={{ flex: 1, minWidth: 0 }}
+                      />
+                    </div>
+                  </div>
+                    </>
+                  ) : (
+                    <div className="rz-field rz-field-full">
+                      <label htmlFor="public_member_reference_no">
+                        Member Reference Number *
+                      </label>
+                      <input
+                        id="public_member_reference_no"
+                        name="member_reference_no"
+                        value={publicOffer.member_reference_no}
+                        onChange={updatePublicOffer}
+                        maxLength={100}
+                        required
+                      />
+                      <small>
+                        Enter the reference issued when you registered your
+                        identity. No login or contact details are needed.
+                      </small>
+                    </div>
+                  )}
+
+                  <div className="rz-field rz-field-full">
+                    <label className="rz-terms">
+                      <input
+                        type="checkbox"
+                        name="terms_accepted"
+                        checked={publicOffer.terms_accepted}
+                        onChange={updatePublicOffer}
+                        required
+                      />
+                      <span>
+                        I confirm that the information submitted is accurate
+                        to the best of my knowledge and accept the Terms and
+                        Conditions and Important Notice below.
+                      </span>
+                    </label>
+                  </div>
+
+                  {TURNSTILE_SITE_KEY && (
+                    <div className="rz-field rz-field-full">
+                      <div id="rz-turnstile" />
+                    </div>
+                  )}
+
+                  <div className="rz-field rz-field-full">
+                    <button
+                      className="rz-btn rz-btn-gold rz-submit"
+                      type="submit"
+                      disabled={loadingPublicSubmit}
+                    >
+                      {loadingPublicSubmit
+                        ? 'Submitting...'
+                        : <>Submit Your Offer <Send size={15} /></>}
+                    </button>
+                  </div>
+                </div>
+
+                {publicOfferMessage && (
+                  <div
+                    className={`rz-message ${
+                      publicOfferMessage.type === 'success'
+                        ? 'rz-success'
+                        : 'rz-error'
+                    }`}
+                    role="status"
+                  >
+                    <div>{publicOfferMessage.text}</div>
+
+                    {publicOfferMessage.details && (
+                      <div className="rz-success-summary">
+                        <div>
+                          <span>Offer Reference</span>
+                          <strong>{publicOfferMessage.details.offerReference}</strong>
+                        </div>
+
+                        <div>
+                          <span>Offer Type</span>
+                          <strong>{publicOfferMessage.details.offerType}</strong>
+                        </div>
+
+                        <div>
+                          <span>Product</span>
+                          <strong>{publicOfferMessage.details.product}</strong>
+                        </div>
+
+                        <div>
+                          <span>Quantity (MT)</span>
+                          <strong>{publicOfferMessage.details.quantity}</strong>
+                        </div>
+
+                        <div>
+                          <span>Price per MT (USD)</span>
+                          <strong>{publicOfferMessage.details.price || 'On request'}</strong>
+                        </div>
+
+                        <div>
+                          <span>Delivery Location</span>
+                          <strong>{publicOfferMessage.details.location}</strong>
+                        </div>
+
+                        <div>
+                          <span>Delivery Terms</span>
+                          <strong>{publicOfferMessage.details.tradeTerms || 'Not specified'}</strong>
+                        </div>
+
+                        <div>
+                          <span>Payment Method</span>
+                          <strong>{publicOfferMessage.details.paymentMethod || 'Not specified'}</strong>
+                        </div>
+
+                        {publicOfferMessage.details.memberReference && (
+                          <div className="rz-member-ref">
+                            <span>Member Reference Number</span>
+                            <strong>{publicOfferMessage.details.memberReference}</strong>
+                          </div>
+                        )}
+
+                        <div>
+                          <span>Issue Date</span>
+                          <strong>{formatDate(publicOfferMessage.details.issuedAt)}</strong>
+                        </div>
+
+                        <div>
+                          <span>Expiry Date</span>
+                          <strong>{formatDate(publicOfferMessage.details.expiresAt)}</strong>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '14px 0' }}>
+                          <button
+                            type="button"
+                            className="rz-btn rz-btn-gold"
+                            disabled={pdfBusy === 'confirmation'}
+                            onClick={() => downloadPdf('confirmation', publicOfferMessage.details)}
+                          >
+                            <Download size={16} /> {pdfBusy === 'confirmation' ? 'Preparing PDF...' : 'Download PDF'}
+                          </button>
+                        </div>
+
+                        <p className="rz-thanks">
+                          Thank you for your connection and trust.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </form>
+                </>
+              ) : (
+                <div className="rz-public-form-closed">
+                  <a
+                    href="#submit-offer"
+                    className="rz-public-form-link"
+                    onClick={event => {
+                      event.preventDefault()
+                      openPublicOfferForm()
+                    }}
+                  >
+                    Click here to submit your offer
+                  </a>
+                </div>
+              )}
+              </div>
+            </div>
+
+            <div style={{ height: 28 }} />
+
 
             {/* 3. IMPORTANT NOTICE (after Submit Offer, before Member Account) */}
 
