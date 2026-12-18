@@ -370,6 +370,7 @@ function HomeNewsStrip() {
 }
 
 function App() {
+  const isOffersPage = (window.location.pathname.replace(/\\/+$/, '') || '/') === '/offers'
   const [offers, setOffers] = useState([])
   const [loadingOffers, setLoadingOffers] = useState(true)
   const [offersError, setOffersError] = useState('')
@@ -1045,7 +1046,7 @@ function App() {
   }
 
   return (
-    <div className="rz-site">
+    <div className={isOffersPage ? "rz-site rz-offers-page" : "rz-site"}>\n      {isOffersPage && <style>{`.rz-offers-page main > section:not(#products-offers) { display: none !important; }`}</style>}
 
       <header className="rz-header">
         <div className="rz-container rz-nav">
@@ -1076,7 +1077,7 @@ function App() {
           </button>
 
           <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
-            <a href="#about" onClick={closeMenu}>About Red Zorix</a>
+            <a href="#about" onClick={closeMenu}>About Red Zorix</a>\n            <a href="/offers" onClick={closeMenu}>OFFERS</a>
             <a href="#products-offers" onClick={closeMenu}>
               Products & Offers
             </a>
