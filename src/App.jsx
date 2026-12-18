@@ -371,6 +371,9 @@ function HomeNewsStrip() {
 
 function App() {
   const isOffersPage = (window.location.pathname.replace(/\/+$/, '') || '/') === '/offers'
+  useEffect(() => {
+    if (isOffersPage) window.location.replace('/')
+  }, [isOffersPage])
   const [offers, setOffers] = useState([])
   const [loadingOffers, setLoadingOffers] = useState(true)
   const [offersError, setOffersError] = useState('')
@@ -1046,10 +1049,7 @@ function App() {
   }
 
   return (
-    <div className={isOffersPage ? "rz-site rz-offers-page" : "rz-site"}>\n      {isOffersPage && <style>{`.rz-offers-page main > section:not(#products-offers) { display: none !important; }
-.rz-offers-page #products-offers .rz-public-offers-grid > form { display: none !important; }
-.rz-offers-page #public-offer-terms,
-.rz-offers-page #member-account { display: none !important; }`}</style>}
+    <div className="rz-site">
 
       <header className="rz-header">
         <div className="rz-container rz-nav">
