@@ -2008,19 +2008,16 @@ function App() {
                 </>
               ) : (
                 <div className="rz-public-form-closed">
-                  <h3>Submit Your Oil Seller Offer or Oil Buyer Request</h3>
-                  <p>
-                    Register your identity for your first offer or use your
-                    Member Reference Number for future submissions. Login is
-                    optional for public offer submissions.
-                  </p>
-                  <button
-                    className="rz-btn rz-btn-gold"
-                    type="button"
-                    onClick={openPublicOfferForm}
+                  <a
+                    href="#submit-offer"
+                    className="rz-public-form-link"
+                    onClick={event => {
+                      event.preventDefault()
+                      openPublicOfferForm()
+                    }}
                   >
-                    Open Offer Form <Send size={14} />
-                  </button>
+                    Click here to submit your offer
+                  </a>
                 </div>
               )}
               </div>
