@@ -370,7 +370,7 @@ function HomeNewsStrip() {
 }
 
 function App() {
-  const isOffersPage = (window.location.pathname.replace(/\\/+$/, '') || '/') === '/offers'
+  const isOffersPage = (window.location.pathname.replace(/\/+$/, '') || '/') === '/offers'
   const [offers, setOffers] = useState([])
   const [loadingOffers, setLoadingOffers] = useState(true)
   const [offersError, setOffersError] = useState('')
