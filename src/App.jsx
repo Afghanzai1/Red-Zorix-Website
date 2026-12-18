@@ -1052,7 +1052,6 @@ function App() {
       publicFormOpen && "rz-submit-page"
     ].filter(Boolean).join(" ")}>
       {isOffersPage && <style>{`.rz-offers-page main > section:not(#products-offers) { display: none !important; }
-.rz-offers-page #products-offers > .rz-container > div:first-child { display: none !important; }
 .rz-offers-page #products-offers > .rz-container > .rz-section-head { display: none !important; }
 .rz-offers-page #products-offers .rz-public-offers-grid > form.rz-offers-wrap { display: none !important; }
 .rz-offers-page #products-offers .rz-submit-block { display: none !important; }
