@@ -408,6 +408,25 @@ function App() {
   const [myOffers, setMyOffers] = useState([])
   const [loadingMyOffers, setLoadingMyOffers] = useState(false)
 
+  // Ensure direct links and browser hash navigation land on the Offers section after React renders.
+  useEffect(() => {
+    const scrollToOffersHash = () => {
+      if (window.location.hash !== '#products-offers') return
+      requestAnimationFrame(() => {
+        const target = document.getElementById('products-offers')
+        if (!target) return
+        const header = document.querySelector('.rz-header')
+        const headerHeight = header?.getBoundingClientRect().height || 0
+        const top = window.scrollY + target.getBoundingClientRect().top - headerHeight - 12
+        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
+      })
+    }
+
+    scrollToOffersHash()
+    window.addEventListener('hashchange', scrollToOffersHash)
+    return () => window.removeEventListener('hashchange', scrollToOffersHash)
+  }, [])
+
   const [showAboutUs, setShowAboutUs] = useState(false)
   const [pdfView, setPdfView] = useState(null)
 
