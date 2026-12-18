@@ -1049,7 +1049,7 @@ function App() {
       "rz-site",
       publicFormOpen && "rz-submit-page"
     ].filter(Boolean).join(" ")}>
-      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account { display: none !important; }`}</style>}
+      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account, .rz-submit-page #products-offers ~ section { display: none !important; }`}</style>}
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
