@@ -1107,10 +1107,7 @@ function App() {
 
           <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
             <a href="#about" onClick={closeMenu}>About Red Zorix</a>
-            <a href="#products-offers" onClick={closeMenu}>OFFERS</a>
-            <a href="#products-offers" onClick={closeMenu}>
-              Products & Offers
-            </a>
+            <a href="#products-offers" onClick={closeMenu}>Offers</a>
 
             <a href="/news" onClick={closeMenu}>
               News
@@ -2473,7 +2470,7 @@ function App() {
           <div className="rz-footer-links">
             <a href="#home">Home</a>
             <a href="#about">About Red Zorix</a>
-            <a href="#products-offers">Products & Offers</a>
+            <a href="#products-offers">Offers</a>
             <a href="/news">News</a>
             <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
               Oil Academy
