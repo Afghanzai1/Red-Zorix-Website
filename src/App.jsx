@@ -379,7 +379,7 @@ function App() {
   const [totalPublicOffers, setTotalPublicOffers] = useState(0)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
-  const [publicFormOpen, setPublicFormOpen] = useState(isOffersPage)
+  const [publicFormOpen, setPublicFormOpen] = useState(false)
   const [turnstileToken, setTurnstileToken] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -1049,7 +1049,9 @@ function App() {
     <div className={isOffersPage ? "rz-site rz-offers-page" : "rz-site"}>
       {isOffersPage && <style>{`.rz-offers-page main > section:not(#products-offers) { display: none !important; }
 .rz-offers-page #products-offers > .rz-container > .rz-section-head { display: none !important; }
-.rz-offers-page #products-offers .rz-public-offers-grid > form { display: none !important; }
+.rz-offers-page #products-offers .rz-public-offers-grid > form.rz-offers-wrap { display: none !important; }
+.rz-offers-page #products-offers .rz-submit-block { display: none !important; }
+.rz-offers-page #products-offers .rz-published-block .rz-offers-top > div:last-child > button:first-child { display: none !important; }
 .rz-offers-page #public-offer-terms,
 .rz-offers-page #member-account { display: none !important; }`}</style>}
 
