@@ -1182,18 +1182,18 @@ button {
    Loaded from App.jsx. Uses the existing palette: navy #203b5d, gold #c49a45, cream #f8f3e8. */
 
 /* 1. Published Offers first, Submit Offer second (desktop and mobile) */
-#products-offers .rz-public-offers-grid {
+#offers .rz-public-offers-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 24px;
 }
 
-#products-offers .rz-public-offers-grid > .rz-published-block {
+#offers .rz-public-offers-grid > .rz-published-block {
   order: 1;
   min-width: 0;
 }
 
-#products-offers .rz-public-offers-grid > .rz-submit-block {
+#offers .rz-public-offers-grid > .rz-submit-block {
   order: 2;
   min-width: 0;
 }
