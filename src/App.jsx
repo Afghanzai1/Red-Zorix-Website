@@ -1054,6 +1054,7 @@ function App() {
     ].filter(Boolean).join(" ")}>
       {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account, .rz-submit-page #products-offers ~ section { display: none !important; }`}</style>}
       <style>{`.rz-home-page #news, .rz-home-page #oildext-page { display: none !important; }
+      .rz-home-page:has(#products-offers:target) #home { display: none !important; }
       .rz-home-page #products-offers:target ~ section { display: none !important; }
       .rz-news-page main > section:not(#news), .rz-oildext-page main > section:not(#oildext-page) { display: none !important; }
       .rz-news-page #news, .rz-oildext-page #oildext-page { display: block !important; }`}</style>
