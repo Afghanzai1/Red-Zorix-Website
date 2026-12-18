@@ -408,24 +408,6 @@ function App() {
   const [myOffers, setMyOffers] = useState([])
   const [loadingMyOffers, setLoadingMyOffers] = useState(false)
 
-  // Restore direct hash navigation to the original Offers section.
-  useEffect(() => {
-    const scrollToOffersHash = () => {
-      if (window.location.hash !== '#products-offers') return
-      requestAnimationFrame(() => {
-        const target = document.getElementById('products-offers')
-        if (!target) return
-        const header = document.querySelector('.rz-header')
-        const headerHeight = header?.getBoundingClientRect().height || 0
-        const top = window.scrollY + target.getBoundingClientRect().top - headerHeight - 12
-        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' })
-      })
-    }
-    scrollToOffersHash()
-    window.addEventListener('hashchange', scrollToOffersHash)
-    return () => window.removeEventListener('hashchange', scrollToOffersHash)
-  }, [])
-
   const [showAboutUs, setShowAboutUs] = useState(false)
   const [pdfView, setPdfView] = useState(null)
 
@@ -1063,19 +1045,8 @@ function App() {
   }
 
   return (
-    <div className={[
-      "rz-site",
-      !["/news", "/oildext"].includes(window.location.pathname.replace(/\/+$/, "") || "/") && "rz-home-page",
-      publicFormOpen && "rz-submit-page",
-      window.location.pathname.replace(/\/+$/, "") === "/news" && "rz-news-page",
-      window.location.pathname.replace(/\/+$/, "") === "/oildext" && "rz-oildext-page"
-    ].filter(Boolean).join(" ")}>
-      {publicFormOpen && <style>{`.rz-submit-page #home, .rz-submit-page #about, .rz-submit-page #news, .rz-submit-page #services, .rz-submit-page #platforms, .rz-submit-page #contact, .rz-submit-page #member-account, .rz-submit-page #products-offers ~ section { display: none !important; }`}</style>}
-      <style>{`.rz-home-page #news, .rz-home-page #oildext-page { display: none !important; }
-      .rz-home-page:has(#products-offers:target) #home { display: none !important; }
-      .rz-home-page #products-offers:target ~ section { display: none !important; }
-      .rz-news-page main > section:not(#news), .rz-oildext-page main > section:not(#oildext-page) { display: none !important; }
-      .rz-news-page #news, .rz-oildext-page #oildext-page { display: block !important; }`}</style>
+    <div className="rz-site">
+
       <header className="rz-header">
         <div className="rz-container rz-nav">
 
@@ -1106,10 +1077,21 @@ function App() {
 
           <nav className={`rz-links ${mobileMenuOpen ? 'open' : ''}`}>
             <a href="#about" onClick={closeMenu}>About Red Zorix</a>
-            <a href="#products-offers" onClick={closeMenu}>Offers</a>
-
-            <a href="/news" onClick={closeMenu}>
-              News
+            <a href="#products-offers" onClick={closeMenu}>
+              Products & Offers
+            </a>
+            <a
+              href="#submit-offer"
+              onClick={event => {
+                event.preventDefault()
+                closeMenu()
+                openPublicOfferForm()
+              }}
+            >
+              Submit Your Offer
+            </a>
+            <a href="#news" onClick={closeMenu}>
+              News & Analysis
             </a>
             <a
               href="#about-us"
@@ -1128,7 +1110,7 @@ function App() {
             <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
               Oil Academy
             </a>
-            <a href="/oildext" onClick={closeMenu}>
+            <a href={OILDEXT_URL} target="_blank" rel="noreferrer">
               OILDEXT
             </a>
           </nav>
@@ -1162,9 +1144,9 @@ function App() {
               </p>
 
               <div className="rz-actions">
-                <button className="rz-btn rz-btn-gold" type="button" onClick={openPublicOfferForm}>
-                  Submit Your Oil Offer <ArrowRight size={16} />
-                </button>
+                <a className="rz-btn rz-btn-gold" href="#products-offers">
+                  Explore Oil Offers <ArrowRight size={16} />
+                </a>
 
                 <a className="rz-btn rz-btn-outline" href="#contact">
                   Contact Us
@@ -1222,20 +1204,74 @@ function App() {
           </div>
         </section>
 
+        {/* ABOUT RED ZORIX */}
+
+              <section className="rz-section rz-section-white" id="about">
+          <div className="rz-container">
+
+            <div className="rz-section-head">
+              <div className="rz-kicker">About Red Zorix</div>
+              <h2>Professional Oil Trading Coordination</h2>
+              <p>
+                Commercial decisions should be based on evidence,
+                realistic procedures and risk awareness—not unsupported promises.
+              </p>
+            </div>
+
+            <div className="rz-about-grid">
+
+              <div className="rz-panel">
+                <h3>Our Role</h3>
+
+                <p>
+                  RED ZORIX OIL TRADING LLC operates from Dubai, UAE.
+                  We work to identify relevant buyer and seller interests,
+                  clarify commercial requirements and coordinate communication
+                  and transaction steps where there is a workable basis.
+                </p>
+
+                <p>
+                  Our role in each transaction is defined by the actual mandate,
+                  authority, documentation and written agreement between the parties.
+                </p>
+              </div>
+
+              <div className="rz-panel">
+                <h3>Our Working Principles</h3>
+
+                <div className="rz-check-list">
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Evidence before claims and commitments.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Clear identification of buyer, seller and intermediary roles.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Practical review of procedures and transaction risks.
+                  </div>
+
+                  <div className="rz-check">
+                    <CheckCircle2 size={17} />
+                    Transparent communication and documented responsibilities.
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+
+          </div>
+        </section>
+
         {/* PRODUCTS, PUBLISHED OFFERS, SUBMIT OFFER */}
 
         <section className="rz-section" id="products-offers">
           <div className="rz-container">
-
-            <div style={{ display: 'flex', justifyContent: 'flex-start', marginBottom: 18 }}>
-              <button
-                className="rz-btn rz-btn-gold"
-                type="button"
-                onClick={openPublicOfferForm}
-              >
-                Register an Oil Offer <Send size={15} />
-              </button>
-            </div>
 
             <div className="rz-section-head">
               <div className="rz-kicker">Products & Commercial Exchange</div>
@@ -1292,7 +1328,13 @@ function App() {
                     gap: 8,
                     flexWrap: 'wrap'
                   }}>
-
+                    <button
+                      className="rz-btn rz-btn-gold"
+                      type="button"
+                      onClick={openPublicOfferForm}
+                    >
+                      Submit Your Offer <Send size={14} />
+                    </button>
 
                     <button
                       className="rz-btn rz-btn-outline"
@@ -1446,7 +1488,51 @@ function App() {
 
               </div>
 
-              <div style={{ height: 28 }} />
+              {/* DAILY OFFERS EMAIL SUBSCRIPTION */}
+              <form className="rz-offers-wrap" onSubmit={subscribeToDigest} style={{ display: 'grid', gap: 12 }}>
+                <div>
+                  <h3 style={{ margin: 0 }}>Receive Today's Offers by Email</h3>
+                  <p style={{ margin: '5px 0 0', color: '#64748b' }}>
+                    Every day at 5:00 PM (Dubai time) we email the offers published since the previous day's email, with a CSV file attached.
+                  </p>
+                </div>
+
+                <input
+                  type="email"
+                  placeholder="Your business email"
+                  value={subscribeEmail}
+                  onChange={event => setSubscribeEmail(event.target.value)}
+                  required
+                  style={{ padding: 10, borderRadius: 8, border: '1px solid #dce3eb' }}
+                />
+
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+                  <input
+                    type="checkbox"
+                    checked={subscribeConsent}
+                    onChange={event => setSubscribeConsent(event.target.checked)}
+                    required
+                  />
+                  <span>
+                    I agree to receive the RED ZORIX daily offers email. I can unsubscribe at any time using the link in each email.
+                  </span>
+                </label>
+
+                <div>
+                  <button className="rz-btn rz-btn-gold" type="submit" disabled={subscribing}>
+                    {subscribing ? 'Subscribing...' : 'Subscribe'}
+                  </button>
+                </div>
+
+                {subscribeMessage && (
+                  <div
+                    className={`rz-message ${subscribeMessage.type === 'success' ? 'rz-success' : 'rz-error'}`}
+                    role="status"
+                  >
+                    {subscribeMessage.text}
+                  </div>
+                )}
+              </form>
 
               {/* 2. SUBMIT OFFER (displayed after published offers) */}
 
@@ -1908,23 +1994,25 @@ function App() {
                 </>
               ) : (
                 <div className="rz-public-form-closed">
-                  <a
-                    href="#submit-offer"
-                    className="rz-public-form-link"
-                    onClick={event => {
-                      event.preventDefault()
-                      openPublicOfferForm()
-                    }}
+                  <h3>Submit Your Oil Seller Offer or Oil Buyer Request</h3>
+                  <p>
+                    Register your identity for your first offer or use your
+                    Member Reference Number for future submissions. Login is
+                    optional for public offer submissions.
+                  </p>
+                  <button
+                    className="rz-btn rz-btn-gold"
+                    type="button"
+                    onClick={openPublicOfferForm}
                   >
-                    Click here to submit your offer
-                  </a>
+                    Open Offer Form <Send size={14} />
+                  </button>
                 </div>
               )}
               </div>
             </div>
 
             <div style={{ height: 28 }} />
-
 
             {/* 3. IMPORTANT NOTICE (after Submit Offer, before Member Account) */}
 
@@ -1957,7 +2045,30 @@ function App() {
               </ul>
             </div>
 
+            <div style={{ height: 24 }} />
 
+            {/* 4. OILDEXT PROMO (RED ZORIX does not use member login) */}
+
+            <div className="rz-panel rz-member-block" id="member-account">
+              <div className="rz-oildext-promo">
+                <h3>Join OILDEXT – Get Your Oil Business Listed</h3>
+
+                <p dir="rtl" lang="fa">
+   If you would like your company name, address, website link, and WhatsApp number to be registered and published on the OILDEXT platform as an entity active in the oil trade, please register via the link below.
+                </p>
+
+                <a
+                  className="rz-btn rz-btn-gold"
+                  href={OILDEXT_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  REGISTER ON OILDEXT <ArrowRight size={15} />
+                </a>
+
+                <small className="rz-promo-url">www.oildext.online</small>
+              </div>
+            </div>
 
 
           </div>
@@ -1989,73 +2100,72 @@ function App() {
           </div>
         </section>
 
-        {/* PROFESSIONAL OIL TRADING COORDINATION */}
+        {/* SERVICES */}
 
-        <section className="rz-section rz-section-white" id="about">
+        <section className="rz-section" id="services">
           <div className="rz-container">
 
             <div className="rz-section-head">
-              <div className="rz-kicker">About Red Zorix</div>
-              <h2>Professional Oil Trading Coordination</h2>
+              <div className="rz-kicker">What We Do</div>
+              <h2>Our Commercial Services</h2>
               <p>
-                Commercial decisions should be based on evidence,
-                realistic procedures and risk awareness—not unsupported promises.
+                Practical support for international oil and petroleum
+                product transactions, subject to agreed scope and mandate.
               </p>
             </div>
 
-            <div className="rz-about-grid">
+            <div className="rz-services-grid">
 
-              <div className="rz-panel">
-                <h3>Our Role</h3>
-
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Droplets size={25} />
+                </div>
+                <h3>Oil Trading</h3>
                 <p>
-                  RED ZORIX OIL TRADING LLC operates from Dubai, UAE.
-                  We work to identify relevant buyer and seller interests,
-                  clarify commercial requirements and coordinate communication
-                  and transaction steps where there is a workable basis.
-                </p>
-
-                <p>
-                  Our role in each transaction is defined by the actual mandate,
-                  authority, documentation and written agreement between the parties.
+                  Crude oil and refined petroleum product trading
+                  opportunities, based on product specifications,
+                  commercial terms and counterparty requirements.
                 </p>
               </div>
 
-              <div className="rz-panel">
-                <h3>Our Working Principles</h3>
-
-                <div className="rz-check-list">
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Evidence before claims and commitments.
-                  </div>
-
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Clear identification of buyer, seller and intermediary roles.
-                  </div>
-
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Practical review of procedures and transaction risks.
-                  </div>
-
-                  <div className="rz-check">
-                    <CheckCircle2 size={17} />
-                    Transparent communication and documented responsibilities.
-                  </div>
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Handshake size={25} />
                 </div>
+                <h3>Commercial Coordination</h3>
+                <p>
+                  Communication and coordination between buyers,
+                  sellers and authorized commercial representatives.
+                </p>
+              </div>
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <ShieldCheck size={25} />
+                </div>
+                <h3>Commercial Risk Awareness</h3>
+                <p>
+                  Review of available transaction information,
+                  identification of potential risks and support
+                  for more structured commercial decisions.
+                </p>
+              </div>
+
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <FileText size={25} />
+                </div>
+                <h3>Transaction Documentation</h3>
+                <p>
+                  Support in organizing commercial requirements,
+                  reviewing transaction procedures and coordinating
+                  documentation between relevant parties.
+                </p>
               </div>
 
             </div>
-
-
           </div>
         </section>
-
-        
-
-
 
         {/* PARTNER PLATFORMS */}
 
@@ -2091,93 +2201,26 @@ function App() {
                 </a>
               </div>
 
-            </div>
-          </div>
-        </section>
-
-        {/* OILDEXT DEDICATED PAGE */}
-        <section className="rz-section rz-section-white" id="oildext-page">
-          <div className="rz-container">
-            <div className="rz-section-head">
-              <div className="rz-kicker">RED ZORIX Digital Platform</div>
-              <h2>Join OILDEXT – Get Your Oil Business Listed</h2>
-              <p>
-                If you would like your company name, address, website link, and
-                WhatsApp number to be registered and published on the OILDEXT
-                platform as an entity active in the oil trade, please register
-                via the link below.
-              </p>
-            </div>
-            <div className="rz-panel">
-              <h3>OILDEXT – Oil Market Business Directory</h3>
-              <p>
-                A dedicated platform for oil market buyers, sellers,
-                brokers and intermediaries to present their business
-                information and connect with relevant market participants.
-              </p>
-              <a className="rz-btn rz-btn-gold" href={OILDEXT_URL} target="_blank" rel="noreferrer">
-                REGISTER ON OILDEXT <ArrowRight size={15} />
-              </a>
-            </div>
-            <div className="rz-disclaimer rz-notice-block" style={{ marginTop: 20 }}>
-              OILDEXT directory listings are provided for business information
-              and connection purposes. Publication does not constitute
-              independent verification, certification, endorsement or a
-              guarantee of any company, product or transaction. Users must
-              conduct their own due diligence.
-            </div>
-          </div>
-        </section>
-
-        {/* DAILY OFFERS EMAIL SUBSCRIPTION — BEFORE CONTACT */}
-        <section className="rz-section">
-          <div className="rz-container">
-            {/* DAILY OFFERS EMAIL SUBSCRIPTION */}
-            <form className="rz-offers-wrap" onSubmit={subscribeToDigest} style={{ display: 'grid', gap: 12 }}>
-              <div>
-                <h3 style={{ margin: 0 }}>Receive Today's Offers by Email</h3>
-                <p style={{ margin: '5px 0 0', color: '#64748b' }}>
-                  Every day at 5:00 PM (Dubai time) we email the offers published since the previous day's email, with a CSV file attached.
-                </p>
-              </div>
-
-              <input
-                type="email"
-                placeholder="Your business email"
-                value={subscribeEmail}
-                onChange={event => setSubscribeEmail(event.target.value)}
-                required
-                style={{ padding: 10, borderRadius: 8, border: '1px solid #dce3eb' }}
-              />
-
-              <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
-                <input
-                  type="checkbox"
-                  checked={subscribeConsent}
-                  onChange={event => setSubscribeConsent(event.target.checked)}
-                  required
-                />
-                <span>
-                  I agree to receive the RED ZORIX daily offers email. I can unsubscribe at any time using the link in each email.
-                </span>
-              </label>
-
-              <div>
-                <button className="rz-btn rz-btn-gold" type="submit" disabled={subscribing}>
-                  {subscribing ? 'Subscribing...' : 'Subscribe'}
-                </button>
-              </div>
-
-              {subscribeMessage && (
-                <div
-                  className={`rz-message ${subscribeMessage.type === 'success' ? 'rz-success' : 'rz-error'}`}
-                  role="status"
-                >
-                  {subscribeMessage.text}
+              <div className="rz-service-card">
+                <div className="rz-service-icon">
+                  <Globe2 size={25} />
                 </div>
-              )}
-            </form>
+                <h3>OILDEXT</h3>
+                <p>
+                  A dedicated platform for oil market buyers,
+                  sellers and intermediaries.
+                </p>
+                <a
+                  className="rz-btn rz-btn-gold"
+                  href={OILDEXT_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Visit OILDEXT <ArrowRight size={15} />
+                </a>
+              </div>
 
+            </div>
           </div>
         </section>
 
@@ -2328,71 +2371,6 @@ function App() {
               </div>
             </section>
 
-        <section className="rz-section" id="services">
-          <div className="rz-container">
-
-            <div className="rz-section-head">
-              <div className="rz-kicker">What We Do</div>
-              <h2>Our Commercial Services</h2>
-              <p>
-                Practical support for international oil and petroleum
-                product transactions, subject to agreed scope and mandate.
-              </p>
-            </div>
-
-            <div className="rz-services-grid">
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <Droplets size={25} />
-                </div>
-                <h3>Oil Trading</h3>
-                <p>
-                  Crude oil and refined petroleum product trading
-                  opportunities, based on product specifications,
-                  commercial terms and counterparty requirements.
-                </p>
-              </div>
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <Handshake size={25} />
-                </div>
-                <h3>Commercial Coordination</h3>
-                <p>
-                  Communication and coordination between buyers,
-                  sellers and authorized commercial representatives.
-                </p>
-              </div>
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <ShieldCheck size={25} />
-                </div>
-                <h3>Commercial Risk Awareness</h3>
-                <p>
-                  Review of available transaction information,
-                  identification of potential risks and support
-                  for more structured commercial decisions.
-                </p>
-              </div>
-
-              <div className="rz-service-card">
-                <div className="rz-service-icon">
-                  <FileText size={25} />
-                </div>
-                <h3>Transaction Documentation</h3>
-                <p>
-                  Support in organizing commercial requirements,
-                  reviewing transaction procedures and coordinating
-                  documentation between relevant parties.
-                </p>
-              </div>
-
-            </div>
-          </div>
-        </section>
-
         <section className="rz-section" id="documents">
           <div className="rz-container">
             <div className="rz-panel">
@@ -2469,12 +2447,12 @@ function App() {
           <div className="rz-footer-links">
             <a href="#home">Home</a>
             <a href="#about">About Red Zorix</a>
-            <a href="#products-offers">Offers</a>
-            <a href="/news">News</a>
+            <a href="#products-offers">Products & Offers</a>
+            <a href="#news">News & Analysis</a>
             <a href={ACADEMY_URL} target="_blank" rel="noreferrer">
               Oil Academy
             </a>
-            <a href="/oildext">
+            <a href={OILDEXT_URL} target="_blank" rel="noreferrer">
               OILDEXT
             </a>
             <a href="#contact">Contact</a>
