@@ -1382,14 +1382,16 @@ function App() {
               <div className="rz-offers-wrap rz-published-block" id="published-offers">
 
                 <div className="rz-offers-top">
-                  <div>
+                  <div className="rz-offers-heading">
                     <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
-                    <p style={{ margin: '5px 0 0', color: '#64748b' }}>
-                      {selectedProduct === 'All'
-                        ? 'All products'
-                        : `Filtered product: ${selectedProduct}`}
-                      {' · '}
-                      {totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}
+                    <p className="rz-offers-summary">
+                      <span>
+                        {selectedProduct === 'All'
+                          ? 'All products'
+                          : `Filtered product: ${selectedProduct}`}
+                      </span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}</span>
                     </p>
                   </div>
 
@@ -1503,15 +1505,6 @@ function App() {
                               </span>
                             </td>
                             <td className="rz-act-cell">
-                              <button
-                                className="rz-icon-btn"
-                                type="button"
-                                title="Copy Offer Details"
-                                aria-label="Copy Offer Details"
-                                onClick={() => copyOfferDetails(item)}
-                              >
-                                <Copy size={14} />
-                              </button>
                               <a
                                 className="rz-icon-btn rz-icon-wa"
                                 href={buildWhatsAppInquiryUrl(item.offer_reference)}
