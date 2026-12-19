@@ -1567,51 +1567,6 @@ function App() {
 
               </div>
 
-              {/* DAILY OFFERS EMAIL SUBSCRIPTION */}
-              <form className="rz-offers-wrap" onSubmit={subscribeToDigest} style={{ display: 'grid', gap: 12 }}>
-                <div>
-                  <h3 style={{ margin: 0 }}>Receive Today's Offers by Email</h3>
-                  <p style={{ margin: '5px 0 0', color: '#64748b' }}>
-                    Every day at 5:00 PM (Dubai time) we email the offers published since the previous day's email, with a CSV file attached.
-                  </p>
-                </div>
-
-                <input
-                  type="email"
-                  placeholder="Your business email"
-                  value={subscribeEmail}
-                  onChange={event => setSubscribeEmail(event.target.value)}
-                  required
-                  style={{ padding: 10, borderRadius: 8, border: '1px solid #dce3eb' }}
-                />
-
-                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
-                  <input
-                    type="checkbox"
-                    checked={subscribeConsent}
-                    onChange={event => setSubscribeConsent(event.target.checked)}
-                    required
-                  />
-                  <span>
-                    I agree to receive the RED ZORIX daily offers email. I can unsubscribe at any time using the link in each email.
-                  </span>
-                </label>
-
-                <div>
-                  <button className="rz-btn rz-btn-gold" type="submit" disabled={subscribing}>
-                    {subscribing ? 'Subscribing...' : 'Subscribe'}
-                  </button>
-                </div>
-
-                {subscribeMessage && (
-                  <div
-                    className={`rz-message ${subscribeMessage.type === 'success' ? 'rz-success' : 'rz-error'}`}
-                    role="status"
-                  >
-                    {subscribeMessage.text}
-                  </div>
-                )}
-              </form>
 
               {/* 2. SUBMIT OFFER (displayed after published offers) */}
 
@@ -2089,6 +2044,53 @@ function App() {
                 </li>
               </ul>
             </div>
+
+
+              {/* DAILY OFFERS EMAIL SUBSCRIPTION */}
+              <form className="rz-offers-wrap" onSubmit={subscribeToDigest} style={{ display: 'grid', gap: 12 }}>
+                <div>
+                  <h3 style={{ margin: 0 }}>Receive Today's Offers by Email</h3>
+                  <p style={{ margin: '5px 0 0', color: '#64748b' }}>
+                    Every day at 5:00 PM (Dubai time) we email the offers published since the previous day's email, with a CSV file attached.
+                  </p>
+                </div>
+
+                <input
+                  type="email"
+                  placeholder="Your business email"
+                  value={subscribeEmail}
+                  onChange={event => setSubscribeEmail(event.target.value)}
+                  required
+                  style={{ padding: 10, borderRadius: 8, border: '1px solid #dce3eb' }}
+                />
+
+                <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 14 }}>
+                  <input
+                    type="checkbox"
+                    checked={subscribeConsent}
+                    onChange={event => setSubscribeConsent(event.target.checked)}
+                    required
+                  />
+                  <span>
+                    I agree to receive the RED ZORIX daily offers email. I can unsubscribe at any time using the link in each email.
+                  </span>
+                </label>
+
+                <div>
+                  <button className="rz-btn rz-btn-gold" type="submit" disabled={subscribing}>
+                    {subscribing ? 'Subscribing...' : 'Subscribe'}
+                  </button>
+                </div>
+
+                {subscribeMessage && (
+                  <div
+                    className={`rz-message ${subscribeMessage.type === 'success' ? 'rz-success' : 'rz-error'}`}
+                    role="status"
+                  >
+                    {subscribeMessage.text}
+                  </div>
+                )}
+              </form>
 
             <div style={{ height: 24 }} />
 
