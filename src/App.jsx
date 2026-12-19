@@ -1329,9 +1329,9 @@ function App() {
                   fontSize: 14,
                   lineHeight: 1.4
                 }}>
-                  <div style={{ color: '#64748b', fontSize: 14, fontWeight: 700, margin: 0 }}>ALL SUBMITTED (<strong style={{ color: '#203b5d', fontSize: 14 }}>{totalOffersReceived}</strong>)</div>
-                  <div style={{ color: '#64748b', fontSize: 14, fontWeight: 700, margin: 0 }}>ALL ACTIVE OFFERS (<strong style={{ color: '#203b5d', fontSize: 14 }}>{activePublishedOffers}</strong>)</div>
-                  <div style={{ color: '#64748b', fontSize: 14, fontWeight: 700, margin: 0 }}>S.S Date <strong style={{ color: '#203b5d', fontSize: 14 }}>10.12.2026</strong></div>
+                  <div style={{ color: '#64748b', fontSize: 16, fontWeight: 700, margin: 0 }}>ALL SUBMITTED (<strong style={{ color: '#203b5d', fontSize: 16 }}>{totalOffersReceived}</strong>)</div>
+                  <div style={{ color: '#64748b', fontSize: 16, fontWeight: 700, margin: 0 }}>ALL ACTIVE OFFERS (<strong style={{ color: '#203b5d', fontSize: 16 }}>{activePublishedOffers}</strong>)</div>
+                  <div style={{ color: '#64748b', fontSize: 16, fontWeight: 700, margin: 0 }}>S.S Date <strong style={{ color: '#203b5d', fontSize: 16 }}>10.12.2026</strong></div>
                 </div>
 
                   <div style={{
