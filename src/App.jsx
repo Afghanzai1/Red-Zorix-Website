@@ -1445,14 +1445,6 @@ function App() {
                       Download CSV
                     </a>
 
-                    <button
-                      className="rz-btn rz-btn-outline"
-                      type="button"
-                      style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                      onClick={copyOffersTable}
-                    >
-                      Copy Table
-                    </button>
                   </div>
                 </div>
 
