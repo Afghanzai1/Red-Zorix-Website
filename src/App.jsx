@@ -376,6 +376,8 @@ function App() {
   const [offerPage, setOfferPage] = useState(1)
   const [totalOfferPages, setTotalOfferPages] = useState(0)
   const [totalPublicOffers, setTotalPublicOffers] = useState(0)
+  const [totalOffersReceived, setTotalOffersReceived] = useState(19)
+  const [activePublishedOffers, setActivePublishedOffers] = useState(12)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
   const [publicFormOpen, setPublicFormOpen] = useState(false)
@@ -537,7 +539,9 @@ function App() {
         !Array.isArray(data.offers) ||
         !Number.isInteger(data.page) ||
         !Number.isInteger(data.total_pages) ||
-        !Number.isInteger(data.total_offers)
+        !Number.isInteger(data.total_offers) ||
+        !Number.isInteger(data.total_received) ||
+        !Number.isInteger(data.active_published_offers)
       ) {
         throw new Error('The published offers response was invalid.')
       }
@@ -545,6 +549,8 @@ function App() {
       setOfferPage(data.page)
       setTotalOfferPages(data.total_pages)
       setTotalPublicOffers(data.total_offers)
+      setTotalOffersReceived(data.total_received)
+      setActivePublishedOffers(data.active_published_offers)
     } catch (error) {
       setOffers([])
       setTotalOfferPages(0)
@@ -1314,13 +1320,25 @@ function App() {
                 <div className="rz-offers-top">
                   <div>
                     <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
-                    <p style={{ margin: '5px 0 0', color: '#64748b' }}>
-                      {selectedProduct === 'All'
-                        ? 'All products'
-                        : `Filtered product: ${selectedProduct}`}
-                      {' · '}
-                      {totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}
-                    </p>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                  gap: 12,
+                  margin: '16px 0 20px'
+                }}>
+                  <div style={{ background: '#f7f9fc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px' }}>
+                    <div style={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: '.06em' }}>TOTAL OFFERS RECEIVED</div>
+                    <div style={{ color: '#203b5d', fontSize: 27, fontWeight: 800, marginTop: 5 }}>{totalOffersReceived}</div>
+                  </div>
+                  <div style={{ background: '#f7f9fc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px' }}>
+                    <div style={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: '.06em' }}>ACTIVE PUBLISHED OFFERS</div>
+                    <div style={{ color: '#203b5d', fontSize: 27, fontWeight: 800, marginTop: 5 }}>{activePublishedOffers}</div>
+                  </div>
+                  <div style={{ background: '#f7f9fc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px' }}>
+                    <div style={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: '.06em' }}>OFFER SYSTEM LAUNCH DATE</div>
+                    <div style={{ color: '#203b5d', fontSize: 18, fontWeight: 800, marginTop: 9 }}>10 DECEMBER 2026</div>
+                  </div>
+                </div>
                   </div>
 
                   <div style={{
@@ -1369,6 +1387,8 @@ function App() {
                     </button>
                   </div>
                 </div>
+
+
 
                 {loadingOffers ? (
                   <div className="rz-loading">Loading offers...</div>
