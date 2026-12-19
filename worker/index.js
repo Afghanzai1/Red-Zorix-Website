@@ -1202,52 +1202,29 @@ async function expirePublicOffers(env) {
   `).bind(new Date().toISOString()).run();
 }
 
-// Match current directory labels and legacy product names already stored in D1.
-const PUBLIC_PRODUCT_FILTER_ALIASES = {
-  "Light Crude Oil": ["Light Crude Oil", "Crude Oil"],
-  "Light Naphtha": ["Light Naphtha", "Naphtha"],
-  "EN590 - 10 PPM": ["EN590 - 10 PPM", "EN590 10 PPM", "EN590 10ppm"],
-  "D2 - 5000 PPM": ["D2 - 5000 PPM", "D2 5000 PPM", "Diesel Gasoil"],
-  "Gasoline 92-96": ["Gasoline 92-96", "Gasoline", "Petrol"],
-  "Jet A-1": ["Jet A-1", "Jet A1", "JET A-1"],
-  "Base Oil": ["Base Oil", "Base Oils"],
-  "Granular Sulphur": ["Granular Sulphur", "Granular Sulfur", "Sulphur", "Sulfur"],
-  "Urea 46%": ["Urea 46%", "Urea"],
-  "Bitumen": ["Bitumen", "Asphalt"],
-  "LPG": ["LPG", "Liquefied Petroleum Gas"]
-};
-
-const PUBLIC_KNOWN_PRODUCT_NAMES = [
-  ...new Set(Object.values(PUBLIC_PRODUCT_FILTER_ALIASES).flat())
-];
-
 function publicOfferProductFilter(product) {
   if (!product || product === "All") {
     return { clause: "", values: [] };
   }
 
+  if (product === "LPG / LNG") {
+    return {
+      clause: " AND product_name IN (?, ?)",
+      values: ["LPG", "LNG"]
+    };
+  }
+
   if (product === "Other Products") {
     return {
       clause: ` AND product_name NOT IN (${
-        PUBLIC_KNOWN_PRODUCT_NAMES.map(() => "?").join(", ")
+        PUBLIC_STANDARD_PRODUCTS.map(() => "?").join(", ")
       })`,
-      values: PUBLIC_KNOWN_PRODUCT_NAMES
+      values: PUBLIC_STANDARD_PRODUCTS
     };
   }
 
-  const aliases = PUBLIC_PRODUCT_FILTER_ALIASES[product];
-  if (aliases) {
-    return {
-      clause: ` AND product_name IN (${
-        aliases.map(() => "?").join(", ")
-      })`,
-      values: aliases
-    };
-  }
-
-  // Custom product names are matched exactly, case-insensitively.
   return {
-    clause: " AND LOWER(product_name) = LOWER(?)",
+    clause: " AND product_name = ?",
     values: [product]
   };
 }
