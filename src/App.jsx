@@ -25,8 +25,7 @@ import {
   LogOut,
   UserPlus,
   Filter,
-  Download,
-  FileDown,
+  Copy,
   MessageCircle,
   MapPin
 } from 'lucide-react'
@@ -102,8 +101,6 @@ const initialPublicOffer = {
   quantity: '',
   price: '',
   delivery_location: '',
-  trade_terms: '',
-  payment_method: '',
   identity_mode: 'new',
   full_name: '',
   company: '',
@@ -129,45 +126,47 @@ const buildWhatsAppInquiryUrl = reference => {
 }
 
 // Public details only. Submitter identity fields are never part of the published offer data.
-const TRADE_TERMS_OPTIONS = [
-  { value: 'FOB', label: 'FOB – Free On Board' },
-  { value: 'CIF', label: 'CIF – Cost, Insurance & Freight' },
-  { value: 'CFR', label: 'CFR – Cost & Freight' },
-  { value: 'DAP', label: 'DAP – Delivered At Place' },
-  { value: 'DDP', label: 'DDP – Delivered Duty Paid' },
-  { value: 'EXW', label: 'EXW – Ex Works' },
-  { value: 'By Agreement', label: 'By Agreement (negotiable)' }
-]
+const buildOfferDetailsText = item => [
+  `Offer Reference: ${item.offer_reference}`,
+  `Offer Type: ${item.role}`,
+  `Product: ${item.product_name}`,
+  `Quantity (MT): ${item.quantity}`,
+  `Price per MT (USD): ${item.price || 'On request'}`,
+  `Delivery Location: ${item.delivery_location}`,
+  `Issue Date: ${formatDate(item.issued_at)}`,
+  `Expiry Date: ${formatDate(item.expires_at)}`,
+  `Status: ${item.status}`
+].join('\n')
 
-const PAYMENT_METHOD_OPTIONS = [
-  { value: 'Bank L/C', label: 'Bank L/C (Letter of Credit)' },
-  { value: 'TT / Bank Transfer', label: 'TT / Bank Transfer' },
-  { value: 'Cash Against Documents', label: 'Cash Against Documents' },
-  { value: 'By Agreement', label: 'By Agreement (negotiable)' }
-]
-
-// Creates the A4 offer PDF. The PDF code loads only when someone asks for a PDF.
-const downloadOfferPdfFile = async offer => {
-  const { downloadOfferPdf } = await import('./offerPdf.js')
-  await downloadOfferPdf(offer)
-}
-
-const offerPdfFromListItem = item => ({
-  offerReference: item.offer_reference,
-  offerType: item.role,
-  product: item.product_name,
-  quantity: item.quantity,
-  price: item.price,
-  location: item.delivery_location,
-  tradeTerms: item.trade_terms,
-  paymentMethod: item.payment_method,
-  issuedAt: item.issued_at,
-  expiresAt: item.expires_at,
-  status: item.status
-})
+const COMPANY_EMAIL = 'info@redzorix.com'
+const COMPANY_WEBSITE = 'https://redzorix.com'
+const COMPANY_LOGO_URL = 'https://raw.githubusercontent.com/Afghanzai1/Red-Zorix-Website/main/IMG_3790.jpeg'
 
 // Cloudflare Turnstile site key (public). Leave empty to keep the offer form without the check.
 const TURNSTILE_SITE_KEY = ''
+
+// Full offer content plus company identity, so a copied or forwarded confirmation is self-explanatory.
+const buildConfirmationText = details => [
+  'RED ZORIX OIL TRADING LLC',
+  'ENERGY · TRADE · PARTNERSHIP',
+  `Website: ${COMPANY_WEBSITE}`,
+  `Email: ${COMPANY_EMAIL}`,
+  `WhatsApp: ${COMPANY_WHATSAPP_DISPLAY}`,
+  `Logo: ${COMPANY_LOGO_URL}`,
+  '',
+  'OFFER CONFIRMATION',
+  `Offer Reference: ${details.offerReference}`,
+  ...(details.memberReference ? [`Member Reference Number: ${details.memberReference}`] : []),
+  `Offer Type: ${details.offerType}`,
+  `Product: ${details.product}`,
+  `Quantity (MT): ${details.quantity}`,
+  `Price per MT (USD): ${details.price || 'On request'}`,
+  `Delivery Location: ${details.location}`,
+  `Issue Date: ${formatDate(details.issuedAt)}`,
+  `Expiry Date: ${formatDate(details.expiresAt)}`,
+  '',
+  'Thank you for your connection and trust.'
+].join('\n')
 
 const WHATSAPP_COUNTRY_CODES = [
   { code: '+971', label: 'UAE +971' },
@@ -190,6 +189,66 @@ const WHATSAPP_COUNTRY_CODES = [
 const whatsappWithCountryCode = form => {
   const local = form.whatsapp.replace(/\D/g, '').replace(/^0+/, '')
   return local ? `${form.whatsapp_country}${local}` : ''
+}
+
+// Turns the CSV export into tab-separated text, so it pastes into a spreadsheet as a table.
+const csvToTsv = csvText => csvText
+  .replace(/^﻿/, '')
+  .trim()
+  .split(/\r?\n/)
+  .map(line => {
+    const cells = []
+    let cell = ''
+    let quoted = false
+
+    for (let index = 0; index < line.length; index += 1) {
+      const character = line[index]
+
+      if (quoted) {
+        if (character === '"' && line[index + 1] === '"') {
+          cell += '"'
+          index += 1
+        } else if (character === '"') {
+          quoted = false
+        } else {
+          cell += character
+        }
+      } else if (character === '"') {
+        quoted = true
+      } else if (character === ',') {
+        cells.push(cell)
+        cell = ''
+      } else {
+        cell += character
+      }
+    }
+
+    cells.push(cell)
+    return cells.join('\t')
+  })
+  .join('\n')
+
+const copyToClipboard = async text => {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+
+  // Fallback for browsers or non-HTTPS contexts without the async Clipboard API.
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.setAttribute('readonly', '')
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+
+  const copied = document.execCommand('copy')
+  document.body.removeChild(textarea)
+
+  if (!copied) {
+    throw new Error('Clipboard copy was not accepted by the browser.')
+  }
 }
 
 function TradingViewChart() {
@@ -376,8 +435,6 @@ function App() {
   const [offerPage, setOfferPage] = useState(1)
   const [totalOfferPages, setTotalOfferPages] = useState(0)
   const [totalPublicOffers, setTotalPublicOffers] = useState(0)
-  const [totalOffersReceived, setTotalOffersReceived] = useState(19)
-  const [activePublishedOffers, setActivePublishedOffers] = useState(12)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
   const [publicFormOpen, setPublicFormOpen] = useState(false)
@@ -398,7 +455,8 @@ function App() {
   const [authMessage, setAuthMessage] = useState(null)
   const [offerMessage, setOfferMessage] = useState(null)
   const [publicOfferMessage, setPublicOfferMessage] = useState(null)
-  const [pdfBusy, setPdfBusy] = useState('')
+  const [copyFeedback, setCopyFeedback] = useState(null)
+  const [confirmationCopied, setConfirmationCopied] = useState(false)
   const publicSubmissionKey = useRef(null)
 
   const [authMode, setAuthMode] = useState('login')
@@ -469,21 +527,19 @@ function App() {
     return `${API}/public-offers/export.csv?${params}`
   }
 
-  // Downloads all active offers (for the selected product) as an A4 PDF table with the company letterhead.
-  const downloadOffersTable = async () => {
-    setPdfBusy('table')
-
+  // Copies all active offers (for the selected product) as a table that pastes into Excel or Google Sheets.
+  const copyOffersTable = async () => {
     try {
       const response = await fetch(offersCsvUrl(), { cache: 'no-store', credentials: 'omit' })
-      if (!response.ok) throw new Error('Could not load the offers.')
-
-      const csvText = await response.text()
-      const { downloadOffersTablePdf } = await import('./offersTablePdf.js')
-      await downloadOffersTablePdf(csvText, { product: selectedProduct })
+      if (!response.ok) throw new Error('Could not load the offers table.')
+      await copyToClipboard(csvToTsv(await response.text()))
+      setCopyFeedback({
+        reference: 'table',
+        type: 'success',
+        text: 'The offers table was copied. Paste it into Excel or Google Sheets.'
+      })
     } catch (error) {
-      window.alert('The offers PDF could not be created. Please try again.')
-    } finally {
-      setPdfBusy('')
+      setCopyFeedback({ reference: 'table', type: 'error', text: error.message })
     }
   }
 
@@ -547,12 +603,6 @@ function App() {
       setOfferPage(data.page)
       setTotalOfferPages(data.total_pages)
       setTotalPublicOffers(data.total_offers)
-      if (Number.isInteger(data.total_received)) {
-        setTotalOffersReceived(data.total_received)
-      }
-      if (Number.isInteger(data.active_published_offers)) {
-        setActivePublishedOffers(data.active_published_offers)
-      }
     } catch (error) {
       setOffers([])
       setTotalOfferPages(0)
@@ -957,8 +1007,6 @@ function App() {
           quantity: publicOffer.quantity,
           price: publicOffer.price,
           delivery_location: publicOffer.delivery_location,
-          trade_terms: publicOffer.trade_terms,
-          payment_method: publicOffer.payment_method,
           expiry_days: Number(publicOffer.expiry_days),
           turnstile_token: turnstileToken,
           terms_accepted: publicOffer.terms_accepted,
@@ -992,6 +1040,7 @@ function App() {
         ? result.member_reference_no
         : publicOffer.member_reference_no.trim().toUpperCase()
 
+      setConfirmationCopied(false)
       setPublicOfferMessage({
         type: 'success',
         text: publicOffer.identity_mode === 'new'
@@ -1006,9 +1055,7 @@ function App() {
           product: submittedProduct,
           quantity: publicOffer.quantity,
           price: publicOffer.price,
-          location: publicOffer.delivery_location,
-          tradeTerms: publicOffer.trade_terms,
-          paymentMethod: publicOffer.payment_method
+          location: publicOffer.delivery_location
         }
       })
       publicSubmissionKey.current = null
@@ -1028,15 +1075,30 @@ function App() {
     }
   }
 
-  const downloadPdf = async (key, offer) => {
-    setPdfBusy(key)
-
+  const copyConfirmation = async () => {
     try {
-      await downloadOfferPdfFile(offer)
+      await copyToClipboard(buildConfirmationText(publicOfferMessage.details))
+      setConfirmationCopied(true)
     } catch (error) {
-      window.alert('The PDF could not be created. Please try again.')
-    } finally {
-      setPdfBusy('')
+      setConfirmationCopied(false)
+      window.alert('This browser did not accept the copy. Please try again.')
+    }
+  }
+
+  const copyOfferDetails = async item => {
+    try {
+      await copyToClipboard(buildOfferDetailsText(item))
+      setCopyFeedback({
+        reference: item.offer_reference,
+        type: 'success',
+        text: `Details for ${item.offer_reference} copied to clipboard.`
+      })
+    } catch (error) {
+      setCopyFeedback({
+        reference: item.offer_reference,
+        type: 'error',
+        text: 'Could not copy automatically. Please select the offer row and copy it manually.'
+      })
     }
   }
 
@@ -1322,20 +1384,13 @@ function App() {
                 <div className="rz-offers-top">
                   <div>
                     <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  gap: 0,
-                  margin: '8px 0 4px',
-                  padding: '7px 0 3px',
-                  fontSize: 12,
-                  lineHeight: 1.2
-                }}>
-                  <div style={{ color: '#64748b', fontSize: 12, fontWeight: 700, margin: 0 }}>ALL SUBMITTED (<strong style={{ color: '#203b5d', fontSize: 12 }}>{totalOffersReceived}</strong>)</div>
-                  <div style={{ color: '#64748b', fontSize: 12, fontWeight: 700, margin: 0 }}>ALL ACTIVE OFFERS (<strong style={{ color: '#203b5d', fontSize: 12 }}>{activePublishedOffers}</strong>)</div>
-                  <div style={{ color: '#64748b', fontSize: 12, fontWeight: 700, margin: 0 }}>S.S Date <strong style={{ color: '#203b5d', fontSize: 12 }}>10.12.2026</strong></div>
-                </div>
+                    <p style={{ margin: '5px 0 0', color: '#64748b' }}>
+                      {selectedProduct === 'All'
+                        ? 'All products'
+                        : `Filtered product: ${selectedProduct}`}
+                      {' · '}
+                      {totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}
+                    </p>
                   </div>
 
                   <div style={{
@@ -1373,19 +1428,25 @@ function App() {
                       <RefreshCw size={14} /> Refresh
                     </button>
 
+                    <a
+                      className="rz-btn rz-btn-outline"
+                      href={offersCsvUrl()}
+                      download="redzorix-active-offers.csv"
+                      style={{ color: '#203b5d', borderColor: '#dce3eb' }}
+                    >
+                      Download CSV
+                    </a>
+
                     <button
                       className="rz-btn rz-btn-outline"
                       type="button"
-                      disabled={pdfBusy === 'table'}
                       style={{ color: '#203b5d', borderColor: '#dce3eb' }}
-                      onClick={downloadOffersTable}
+                      onClick={copyOffersTable}
                     >
-                      <Download size={14} /> {pdfBusy === 'table' ? 'Preparing PDF...' : 'Download PDF'}
+                      Copy Table
                     </button>
                   </div>
                 </div>
-
-
 
                 {loadingOffers ? (
                   <div className="rz-loading">Loading offers...</div>
@@ -1399,6 +1460,12 @@ function App() {
                   </div>
                 ) : (
                   <>
+                  {copyFeedback && (
+                    <div className={`rz-copy-feedback ${copyFeedback.type} rz-copy-banner`} role="status">
+                      {copyFeedback.text}
+                    </div>
+                  )}
+
                   <div className="rz-table-scroll">
                     <table className="rz-table rz-compact-table">
                       <thead>
@@ -1408,10 +1475,8 @@ function App() {
                           <th>Product</th>
                           <th>Qty (MT)</th>
                           <th>Price (USD/MT)</th>
-                          <th>Location</th>
-                          <th>Terms</th>
-                          <th>Payment</th>
-                          <th>Expiry</th>
+                          <th className="rz-hide-sm">Location</th>
+                          <th className="rz-hide-sm">Expiry</th>
                           <th>Status</th>
                           <th>Actions</th>
                         </tr>
@@ -1430,10 +1495,8 @@ function App() {
                             <td className="rz-product-cell">{item.product_name}</td>
                             <td>{item.quantity}</td>
                             <td className="rz-price-cell">{item.price || 'On request'}</td>
-                            <td className="rz-loc-cell">{item.delivery_location}</td>
-                            <td className="rz-nowrap-cell">{item.trade_terms || '-'}</td>
-                            <td className="rz-pay-cell">{item.payment_method || '-'}</td>
-                            <td className="rz-nowrap-cell">{formatDate(item.expires_at)}</td>
+                            <td className="rz-hide-sm">{item.delivery_location}</td>
+                            <td className="rz-hide-sm">{formatDate(item.expires_at)}</td>
                             <td>
                               <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
                                 {item.status}
@@ -1443,12 +1506,11 @@ function App() {
                               <button
                                 className="rz-icon-btn"
                                 type="button"
-                                title="Download PDF"
-                                aria-label="Download PDF"
-                                disabled={pdfBusy === item.offer_reference}
-                                onClick={() => downloadPdf(item.offer_reference, offerPdfFromListItem(item))}
+                                title="Copy Offer Details"
+                                aria-label="Copy Offer Details"
+                                onClick={() => copyOfferDetails(item)}
                               >
-                                <FileDown size={14} />
+                                <Copy size={14} />
                               </button>
                               <a
                                 className="rz-icon-btn rz-icon-wa"
@@ -1678,38 +1740,6 @@ function App() {
                       placeholder="Port, city, and country"
                       required
                     />
-                  </div>
-
-                  <div className="rz-field">
-                    <label htmlFor="public_trade_terms">Delivery Terms *</label>
-                    <select
-                      id="public_trade_terms"
-                      name="trade_terms"
-                      value={publicOffer.trade_terms}
-                      onChange={updatePublicOffer}
-                      required
-                    >
-                      <option value="">Select delivery terms</option>
-                      {TRADE_TERMS_OPTIONS.map(item => (
-                        <option key={item.value} value={item.value}>{item.label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="rz-field">
-                    <label htmlFor="public_payment_method">Payment Method *</label>
-                    <select
-                      id="public_payment_method"
-                      name="payment_method"
-                      value={publicOffer.payment_method}
-                      onChange={updatePublicOffer}
-                      required
-                    >
-                      <option value="">Select payment method</option>
-                      {PAYMENT_METHOD_OPTIONS.map(item => (
-                        <option key={item.value} value={item.value}>{item.label}</option>
-                      ))}
-                    </select>
                   </div>
 
                   <div className="rz-field rz-field-full">
@@ -1962,16 +1992,6 @@ function App() {
                           <strong>{publicOfferMessage.details.location}</strong>
                         </div>
 
-                        <div>
-                          <span>Delivery Terms</span>
-                          <strong>{publicOfferMessage.details.tradeTerms || 'Not specified'}</strong>
-                        </div>
-
-                        <div>
-                          <span>Payment Method</span>
-                          <strong>{publicOfferMessage.details.paymentMethod || 'Not specified'}</strong>
-                        </div>
-
                         {publicOfferMessage.details.memberReference && (
                           <div className="rz-member-ref">
                             <span>Member Reference Number</span>
@@ -1993,11 +2013,19 @@ function App() {
                           <button
                             type="button"
                             className="rz-btn rz-btn-gold"
-                            disabled={pdfBusy === 'confirmation'}
-                            onClick={() => downloadPdf('confirmation', publicOfferMessage.details)}
+                            onClick={copyConfirmation}
                           >
-                            <Download size={16} /> {pdfBusy === 'confirmation' ? 'Preparing PDF...' : 'Download PDF'}
+                            {confirmationCopied ? 'Copied' : 'Copy Confirmation'}
                           </button>
+                          <a
+                            className="rz-btn"
+                            href={`https://wa.me/?text=${encodeURIComponent(buildConfirmationText(publicOfferMessage.details))}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ background: '#25D366', color: '#ffffff', border: 'none' }}
+                          >
+                            Share on WhatsApp
+                          </a>
                         </div>
 
                         <p className="rz-thanks">
