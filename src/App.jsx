@@ -1322,23 +1322,17 @@ function App() {
                     <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
                 <div style={{
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: 24,
-                  flexWrap: 'wrap',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                  gap: 0,
                   margin: '8px 0 4px',
                   padding: '7px 0 3px',
-                  fontSize: 16
+                  fontSize: 12,
+                  lineHeight: 1.2
                 }}>
-                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>ALL SUBMITTED (<strong style={{ color: '#203b5d', fontSize: 16 }}>{totalOffersReceived}</strong>)</span>
-                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>ALL ACTIVE OFFERS (<strong style={{ color: '#203b5d', fontSize: 16 }}>{activePublishedOffers}</strong>)</span>
-                </div>
-                <div style={{
-                  color: '#64748b',
-                  fontSize: 16,
-                  fontWeight: 700,
-                  margin: '0 0 12px'
-                }}>
-                  SYSTEM STARTING DATE <strong style={{ color: '#203b5d', fontSize: 16 }}>10.12.2026</strong>
+                  <div style={{ color: '#64748b', fontSize: 12, fontWeight: 700, margin: 0 }}>ALL SUBMITTED (<strong style={{ color: '#203b5d', fontSize: 12 }}>{totalOffersReceived}</strong>)</div>
+                  <div style={{ color: '#64748b', fontSize: 12, fontWeight: 700, margin: 0 }}>ALL ACTIVE OFFERS (<strong style={{ color: '#203b5d', fontSize: 12 }}>{activePublishedOffers}</strong>)</div>
+                  <div style={{ color: '#64748b', fontSize: 12, fontWeight: 700, margin: 0 }}>S.S Date <strong style={{ color: '#203b5d', fontSize: 12 }}>10.12.2026</strong></div>
                 </div>
                   </div>
 
