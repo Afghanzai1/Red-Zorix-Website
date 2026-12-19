@@ -1321,23 +1321,22 @@ function App() {
                   <div>
                     <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
                 <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-                  gap: 12,
-                  margin: '16px 0 20px'
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'nowrap',
+                  gap: 18,
+                  overflowX: 'auto',
+                  whiteSpace: 'nowrap',
+                  margin: '8px 0 12px',
+                  padding: '7px 0',
+                  borderTop: '1px solid #e2e8f0',
+                  borderBottom: '1px solid #e2e8f0',
+                  fontSize: 16
                 }}>
-                  <div style={{ background: '#f7f9fc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px' }}>
-                    <div style={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: '.06em' }}>TOTAL OFFERS RECEIVED</div>
-                    <div style={{ color: '#203b5d', fontSize: 27, fontWeight: 800, marginTop: 5 }}>{totalOffersReceived}</div>
-                  </div>
-                  <div style={{ background: '#f7f9fc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px' }}>
-                    <div style={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: '.06em' }}>ACTIVE PUBLISHED OFFERS</div>
-                    <div style={{ color: '#203b5d', fontSize: 27, fontWeight: 800, marginTop: 5 }}>{activePublishedOffers}</div>
-                  </div>
-                  <div style={{ background: '#f7f9fc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '14px 16px' }}>
-                    <div style={{ color: '#64748b', fontSize: 11, fontWeight: 700, letterSpacing: '.06em' }}>OFFER SYSTEM LAUNCH DATE</div>
-                    <div style={{ color: '#203b5d', fontSize: 18, fontWeight: 800, marginTop: 9 }}>10 DECEMBER 2026</div>
-                  </div>
+                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>TOTAL OFFERS RECEIVED: <strong style={{ color: '#203b5d', fontSize: 16 }}>{totalOffersReceived}</strong></span>
+                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>ACTIVE PUBLISHED OFFERS: <strong style={{ color: '#203b5d', fontSize: 16 }}>{activePublishedOffers}</strong></span>
+                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>OFFER SYSTEM LAUNCH DATE: <strong style={{ color: '#203b5d', fontSize: 16 }}>10 DECEMBER 2026</strong></span>
                 </div>
                   </div>
 
