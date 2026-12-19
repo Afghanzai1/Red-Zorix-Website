@@ -1323,20 +1323,22 @@ function App() {
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'nowrap',
-                  gap: 18,
-                  overflowX: 'auto',
-                  whiteSpace: 'nowrap',
-                  margin: '8px 0 12px',
-                  padding: '7px 0',
-                  borderTop: '1px solid #e2e8f0',
-                  borderBottom: '1px solid #e2e8f0',
+                  gap: 24,
+                  flexWrap: 'wrap',
+                  margin: '8px 0 4px',
+                  padding: '7px 0 3px',
                   fontSize: 16
                 }}>
-                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>TOTAL OFFERS RECEIVED: <strong style={{ color: '#203b5d', fontSize: 16 }}>{totalOffersReceived}</strong></span>
-                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>ACTIVE PUBLISHED OFFERS: <strong style={{ color: '#203b5d', fontSize: 16 }}>{activePublishedOffers}</strong></span>
-                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>OFFER SYSTEM LAUNCH DATE: <strong style={{ color: '#203b5d', fontSize: 16 }}>10 DECEMBER 2026</strong></span>
+                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>ALL SUBMITTED (<strong style={{ color: '#203b5d', fontSize: 16 }}>{totalOffersReceived}</strong>)</span>
+                  <span style={{ color: '#64748b', fontSize: 16, fontWeight: 700 }}>ALL ACTIVE OFFERS (<strong style={{ color: '#203b5d', fontSize: 16 }}>{activePublishedOffers}</strong>)</span>
+                </div>
+                <div style={{
+                  color: '#64748b',
+                  fontSize: 16,
+                  fontWeight: 700,
+                  margin: '0 0 12px'
+                }}>
+                  SYSTEM STARTING DATE <strong style={{ color: '#203b5d', fontSize: 16 }}>10.12.2026</strong>
                 </div>
                   </div>
 
