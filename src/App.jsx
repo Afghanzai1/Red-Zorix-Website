@@ -1384,7 +1384,7 @@ function App() {
                 <div className="rz-offers-top">
                   <div className="rz-offers-heading">
                     <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
-                    <p className="rz-offers-summary">
+                    <p className="rz-offers-summary" style={{ margin: '5px 0 0', color: '#64748b' }}>
                       <span>
                         {selectedProduct === 'All'
                           ? 'All products'
