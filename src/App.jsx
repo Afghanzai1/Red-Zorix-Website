@@ -539,9 +539,7 @@ function App() {
         !Array.isArray(data.offers) ||
         !Number.isInteger(data.page) ||
         !Number.isInteger(data.total_pages) ||
-        !Number.isInteger(data.total_offers) ||
-        !Number.isInteger(data.total_received) ||
-        !Number.isInteger(data.active_published_offers)
+        !Number.isInteger(data.total_offers)
       ) {
         throw new Error('The published offers response was invalid.')
       }
@@ -549,8 +547,12 @@ function App() {
       setOfferPage(data.page)
       setTotalOfferPages(data.total_pages)
       setTotalPublicOffers(data.total_offers)
-      setTotalOffersReceived(data.total_received)
-      setActivePublishedOffers(data.active_published_offers)
+      if (Number.isInteger(data.total_received)) {
+        setTotalOffersReceived(data.total_received)
+      }
+      if (Number.isInteger(data.active_published_offers)) {
+        setActivePublishedOffers(data.active_published_offers)
+      }
     } catch (error) {
       setOffers([])
       setTotalOfferPages(0)
