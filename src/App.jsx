@@ -1338,7 +1338,7 @@ function App() {
                   fontWeight: 700,
                   margin: '0 0 12px'
                 }}>
-                  SYSTEM STARTING DATE <strong style={{ color: '#203b5d', fontSize: 16 }}>10.12.2026</strong>
+                  S.S Date <strong style={{ color: '#203b5d', fontSize: 14 }}>10.12.2026</strong>
                 </div>
                   </div>
 
