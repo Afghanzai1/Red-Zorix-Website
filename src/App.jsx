@@ -435,6 +435,8 @@ function App() {
   const [offerPage, setOfferPage] = useState(1)
   const [totalOfferPages, setTotalOfferPages] = useState(0)
   const [totalPublicOffers, setTotalPublicOffers] = useState(0)
+  const [totalSubmittedOffers, setTotalSubmittedOffers] = useState(0)
+  const [totalActiveOffers, setTotalActiveOffers] = useState(0)
   const [loadingSubmit, setLoadingSubmit] = useState(false)
   const [loadingPublicSubmit, setLoadingPublicSubmit] = useState(false)
   const [publicFormOpen, setPublicFormOpen] = useState(false)
@@ -595,7 +597,9 @@ function App() {
         !Array.isArray(data.offers) ||
         !Number.isInteger(data.page) ||
         !Number.isInteger(data.total_pages) ||
-        !Number.isInteger(data.total_offers)
+        !Number.isInteger(data.total_offers) ||
+        !Number.isInteger(data.total_received) ||
+        !Number.isInteger(data.active_published_offers)
       ) {
         throw new Error('The published offers response was invalid.')
       }
@@ -603,10 +607,14 @@ function App() {
       setOfferPage(data.page)
       setTotalOfferPages(data.total_pages)
       setTotalPublicOffers(data.total_offers)
+      setTotalSubmittedOffers(data.total_received)
+      setTotalActiveOffers(data.active_published_offers)
     } catch (error) {
       setOffers([])
       setTotalOfferPages(0)
       setTotalPublicOffers(0)
+      setTotalSubmittedOffers(0)
+      setTotalActiveOffers(0)
       setOffersError(error.message || 'Could not load published offers.')
     } finally {
       setLoadingOffers(false)
@@ -1383,15 +1391,13 @@ function App() {
 
                 <div className="rz-offers-top">
                   <div className="rz-offers-heading">
-                    <h3>View All Available Oil Seller Offers & Buyer Requests</h3>
-                    <p className="rz-offers-summary" style={{ margin: '5px 0 0', color: '#64748b' }}>
-                      <span>
-                        {selectedProduct === 'All'
-                          ? 'All products'
-                          : `Filtered product: ${selectedProduct}`}
-                      </span>
+                    <h3 style={{ fontSize: '16px' }}>View All Available Oil Seller Offers & Buyer Requests</h3>
+                    <p className="rz-offers-summary" style={{ margin: '5px 0 0', color: '#64748b', fontSize: '14px' }}>
+                      <span>All Submitted Offers ({totalSubmittedOffers})</span>
                       <span aria-hidden="true"> · </span>
-                      <span>{totalPublicOffers} offer{totalPublicOffers === 1 ? '' : 's'}</span>
+                      <span>All Active Offers ({totalActiveOffers})</span>
+                      <span aria-hidden="true"> · </span>
+                      <span>S.S Date: 10.12.2026</span>
                     </p>
                   </div>
 
