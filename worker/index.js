@@ -976,6 +976,8 @@ async function createPublicOffer(request, env) {
       }, 429);
     }
 
+    await ensureOfferLifetimeStats(env);
+
     const issuedAt = new Date();
     const issuedAtIso = issuedAt.toISOString();
     const expiresAt = new Date(
@@ -1060,6 +1062,26 @@ async function createPublicOffer(request, env) {
     }
 
     if (result.meta.changes > 0) {
+      await env.DB.batch([
+        env.DB.prepare(`
+          INSERT OR IGNORE INTO offer_lifetime_ledger (offer_reference)
+          VALUES (?)
+        `).bind(savedOffer.offer_reference),
+        env.DB.prepare(`
+          UPDATE offer_lifetime_stats
+          SET total_received = total_received + 1
+          WHERE id = 1
+            AND EXISTS (
+              SELECT 1 FROM offer_lifetime_ledger
+              WHERE offer_reference = ? AND counted = 0
+            )
+        `).bind(savedOffer.offer_reference),
+        env.DB.prepare(`
+          UPDATE offer_lifetime_ledger
+          SET counted = 1
+          WHERE offer_reference = ? AND counted = 0
+        `).bind(savedOffer.offer_reference)
+      ]);
       await sendOfferConfirmation(env, {
         offer_reference: savedOffer.offer_reference,
         member_reference_no: savedOffer.member_reference_no,
@@ -1148,6 +1170,29 @@ async function getPublicOffers(env) {
   }
 }
 
+async function ensureOfferLifetimeStats(env) {
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS offer_lifetime_stats (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      total_received INTEGER NOT NULL
+    )
+  `).run();
+
+  await env.DB.prepare(`
+    CREATE TABLE IF NOT EXISTS offer_lifetime_ledger (
+      offer_reference TEXT PRIMARY KEY,
+      counted INTEGER NOT NULL DEFAULT 0,
+      counted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+
+  // Historical baseline confirmed by the site owner: RZ-000001 through RZ-000019.
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO offer_lifetime_stats (id, total_received)
+    VALUES (1, 19)
+  `).run();
+}
+
 async function expirePublicOffers(env) {
   await env.DB.prepare(`
     UPDATE public_offers
@@ -1208,6 +1253,15 @@ async function getPublicSubmissionOffers(env, url) {
     `).bind(...values).first();
 
     const totalOffers = Number(count?.total || 0);
+    await ensureOfferLifetimeStats(env);
+    const lifetimeRow = await env.DB.prepare(`
+      SELECT total_received FROM offer_lifetime_stats WHERE id = 1
+    `).first();
+    const activeRow = await env.DB.prepare(`
+      SELECT COUNT(*) AS total
+      FROM public_offers
+      WHERE status = 'PUBLISHED'
+    `).first();
     const totalPages = Math.ceil(totalOffers / PUBLIC_OFFERS_PAGE_SIZE);
     const page = totalPages
       ? Math.min(requestedPage, totalPages)
@@ -1237,7 +1291,9 @@ async function getPublicSubmissionOffers(env, url) {
       page,
       page_size: PUBLIC_OFFERS_PAGE_SIZE,
       total_pages: totalPages,
-      total_offers: totalOffers
+      total_offers: totalOffers,
+      total_received: Number(lifetimeRow?.total_received || 19),
+      active_published_offers: Number(activeRow?.total || 0)
     });
   } catch (error) {
     logWorkerError(
