@@ -1392,10 +1392,10 @@ function App() {
                 <div className="rz-offers-top">
                   <div className="rz-offers-heading">
                     <h3 style={{ fontSize: '14px' }}>View All Available Oil Seller Offers & Buyer Requests</h3>
-                    <p className="rz-offers-summary" style={{ margin: '3px 0 0', color: '#64748b', fontSize: '14px', lineHeight: 1.45 }}>
-                      <span style={{ display: 'block', fontSize: '14px' }}>All Submitted Offers ({totalSubmittedOffers})</span>
-                      <span style={{ display: 'block', fontSize: '14px' }}>All Active Offers ({totalActiveOffers})</span>
-                      <span style={{ display: 'block', fontSize: '14px' }}>S.S Date: 10.12.2026</span>
+                    <p className="rz-offers-summary" style={{ margin: '3px 0 0', color: '#64748b', fontSize: '12px', lineHeight: 1.4 }}>
+                      <span style={{ display: 'block', fontSize: '12px' }}>All Submitted Offers ({totalSubmittedOffers})</span>
+                      <span style={{ display: 'block', fontSize: '12px' }}>All Active Offers ({totalActiveOffers})</span>
+                      <span style={{ display: 'block', fontSize: '12px' }}>S.S Date: 10.12.2026</span>
                     </p>
                   </div>
 
