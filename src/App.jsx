@@ -1084,7 +1084,10 @@ function App() {
           product: submittedProduct,
           quantity: publicOffer.quantity,
           price: publicOffer.price,
-          location: publicOffer.delivery_location
+          location: publicOffer.delivery_location,
+          tradeTerms: publicOffer.trade_terms,
+          paymentMethod: publicOffer.payment_method,
+          status: 'PUBLISHED'
         }
       })
       publicSubmissionKey.current = null
@@ -1986,19 +1989,22 @@ function App() {
                         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '14px 0' }}>
                           <button
                             type="button"
-                            className="rz-btn rz-btn-gold"
-                            onClick={copyConfirmation}
+                            className="rz-icon-btn"
+                            title="Download RED ZORIX branded offer PDF"
+                            aria-label="Download RED ZORIX branded offer PDF"
+                            onClick={() => downloadOfferPdfFile(publicOfferMessage.details).catch(() => window.alert('The PDF could not be created. Please try again.'))}
                           >
-                            {confirmationCopied ? 'Copied' : 'Copy Confirmation'}
+                            <FileDown size={16} />
                           </button>
                           <a
-                            className="rz-btn"
+                            className="rz-icon-btn rz-icon-wa"
                             href={buildWhatsAppInquiryUrl(publicOfferMessage.details.offerReference)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            style={{ background: '#25D366', color: '#ffffff', border: 'none' }}
+                            title="WhatsApp to RED ZORIX"
+                            aria-label="WhatsApp to RED ZORIX"
                           >
-                            <MessageCircle size={15} /> WhatsApp to RED ZORIX
+                            <MessageCircle size={16} />
                           </a>
                         </div>
 
