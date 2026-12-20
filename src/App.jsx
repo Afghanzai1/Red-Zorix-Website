@@ -102,6 +102,8 @@ const initialPublicOffer = {
   quantity: '',
   price: '',
   delivery_location: '',
+  trade_terms: '',
+  payment_method: '',
   identity_mode: 'new',
   full_name: '',
   company: '',
@@ -1036,6 +1038,8 @@ function App() {
           quantity: publicOffer.quantity,
           price: publicOffer.price,
           delivery_location: publicOffer.delivery_location,
+          trade_terms: publicOffer.trade_terms,
+          payment_method: publicOffer.payment_method,
           expiry_days: Number(publicOffer.expiry_days),
           turnstile_token: turnstileToken,
           terms_accepted: publicOffer.terms_accepted,
@@ -1720,6 +1724,40 @@ function App() {
                   </div>
 
                   <div className="rz-field rz-field-full">
+                    <label htmlFor="public_trade_terms">Execution Terms</label>
+                    <select
+                      id="public_trade_terms"
+                      name="trade_terms"
+                      value={publicOffer.trade_terms}
+                      onChange={updatePublicOffer}
+                    >
+                      <option value="">Select execution terms</option>
+                      <option value="FOB">FOB</option>
+                      <option value="CIF">CIF</option>
+                      <option value="DEP & PAY - IPL TTV, TTT">DEP & PAY - IPL TTV, TTT</option>
+                      <option value="DEP & PAY - OPL STS">DEP & PAY - OPL STS</option>
+                      <option value="By Agreement">By Agreement</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="public_payment_method">Payment Method</label>
+                    <select
+                      id="public_payment_method"
+                      name="payment_method"
+                      value={publicOffer.payment_method}
+                      onChange={updatePublicOffer}
+                    >
+                      <option value="">Select payment method</option>
+                      <option value="LC / DLC / SBLC">LC / DLC / SBLC</option>
+                      <option value="Bank Transfer - MT103">Bank Transfer - MT103</option>
+                      <option value="Exchange Transfer - TT">Exchange Transfer - TT</option>
+                      <option value="Cash Against Inject">Cash Against Inject</option>
+                      <option value="By Agreement">By Agreement</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field rz-field-full">
                     <label htmlFor="public_identity_mode">Submitter Identity *</label>
                     <select
                       id="public_identity_mode"
@@ -1774,19 +1812,6 @@ function App() {
                   </div>
 
                   <div className="rz-field">
-                    <label htmlFor="public_website_2">Company Website 2 (optional)</label>
-                    <input
-                      id="public_website_2"
-                      name="website_2"
-                      type="url"
-                      value={publicOffer.website_2}
-                      onChange={updatePublicOffer}
-                      placeholder="www.example2.com"
-                      maxLength={200}
-                    />
-                  </div>
-
-                  <div className="rz-field">
                     <label htmlFor="public_identity_role">Your Role *</label>
                     <select
                       id="public_identity_role"
@@ -1830,7 +1855,7 @@ function App() {
                   </div>
 
                   <div className="rz-field">
-                    <label htmlFor="public_email">Business Email</label>
+                    <label htmlFor="public_email">Email (Personal or Business)</label>
                     <input
                       id="public_email"
                       name="email"
