@@ -681,6 +681,27 @@ button {
   grid-column: 1 / -1;
 }
 
+/* Make the submitter identity choice easy to notice in the offer form. */
+.rz-field-identity {
+  padding: 16px;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  background: #fffaf0;
+}
+
+.rz-field-identity label {
+  color: #17324d;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+
+.rz-field-identity select {
+  border: 2px solid var(--gold);
+  background: #fff;
+  font-weight: 600;
+}
+
 .rz-field label {
   color: #34495e;
   font-size: 12px;
