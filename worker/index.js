@@ -4,8 +4,9 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_ROLES = ["Buyer", "Seller", "Broker"];
 const ALLOWED_CAPACITIES = ["Broker", "Title Owner", "Authorized Representative"];
-const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "CFR", "DAP", "DDP", "EXW", "By Agreement"];
-const ALLOWED_PAYMENT_METHODS = ["Bank L/C", "TT / Bank Transfer", "Cash Against Documents", "By Agreement"];
+const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "DEP & PAY - IPL TTV, TTT", "DEP & PAY - OPL STS", "By Agreement"];
+const ALLOWED_PAYMENT_METHODS = ["LC / DLC / SBLC", "Bank Transfer - MT103", "Exchange Transfer - TT", "Cash Against Inject", "By Agreement"];
+const ALLOWED_PENALTY_GUARANTEES = ["USD 50,000", "USD 100,000", "USD 200,000", "By Agreement"];
 // Limit per member (Member Reference Number) in a rolling 24 hours. Raise this when volume grows.
 const MAX_OFFERS_PER_MEMBER_PER_DAY = 10;
 const ALLOWED_OFFER_TYPES = ["Seller Offer", "Buyer Request"];
@@ -801,8 +802,9 @@ async function createPublicOffer(request, env) {
   const quantity = normalizeText(data.quantity, 100);
   const price = normalizeText(data.price, 100);
   const location = normalizeText(data.delivery_location, 200);
-  const tradeTerms = normalizeText(data.trade_terms, 40);
-  const paymentMethod = normalizeText(data.payment_method, 40);
+  const tradeTerms = normalizeText(data.trade_terms, 60);
+  const paymentMethod = normalizeText(data.payment_method, 60);
+  const penaltyGuarantee = normalizeText(data.penalty_guarantee, 40);
   const fullName = normalizeText(data.full_name, 150);
   const company = normalizeText(data.company, 150);
   const email = normalizeText(data.email, 254).toLowerCase();
@@ -838,7 +840,8 @@ async function createPublicOffer(request, env) {
 
   if (
     (tradeTerms && !ALLOWED_TRADE_TERMS.includes(tradeTerms)) ||
-    (paymentMethod && !ALLOWED_PAYMENT_METHODS.includes(paymentMethod))
+    (paymentMethod && !ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) ||
+    (penaltyGuarantee && !ALLOWED_PENALTY_GUARANTEES.includes(penaltyGuarantee))
   ) {
     return json({
       error: "Choose a valid delivery term and payment method from the list."
@@ -994,6 +997,7 @@ async function createPublicOffer(request, env) {
         delivery_location,
         trade_terms,
         payment_method,
+        penalty_guarantee,
         full_name,
         company,
         website,
@@ -1008,7 +1012,7 @@ async function createPublicOffer(request, env) {
         expires_at,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
       ON CONFLICT (submission_key) DO NOTHING
     `).bind(
       submissionKey,
@@ -1019,6 +1023,7 @@ async function createPublicOffer(request, env) {
       location,
       tradeTerms || null,
       paymentMethod || null,
+      penaltyGuarantee || null,
       identity.full_name,
       identity.company,
       identity.website,
@@ -1092,6 +1097,7 @@ async function createPublicOffer(request, env) {
         delivery_location: location,
         trade_terms: tradeTerms,
         payment_method: paymentMethod,
+        penalty_guarantee: penaltyGuarantee,
         issued_at: savedOffer.issued_at,
         expires_at: savedOffer.expires_at,
         email: identity.email
@@ -1277,6 +1283,7 @@ async function getPublicSubmissionOffers(env, url) {
         delivery_location,
         trade_terms,
         payment_method,
+        penalty_guarantee,
         issued_at,
         expiry_days,
         expires_at,
@@ -1476,6 +1483,7 @@ function buildOffersCsv(offers) {
     "Delivery Location",
     "Delivery Terms",
     "Payment Method",
+    "Penalty Guarantee Request",
     "Issue Date (Dubai)",
     "Expiry Date (Dubai)"
   ];
@@ -1489,6 +1497,7 @@ function buildOffersCsv(offers) {
     offer.delivery_location,
     offer.trade_terms || "",
     offer.payment_method || "",
+    offer.penalty_guarantee || "",
     formatDubaiDateTime(offer.issued_at),
     formatDubaiDateTime(offer.expires_at)
   ]);
@@ -1512,6 +1521,7 @@ async function fetchActivePublicOffers(env, product) {
       delivery_location,
       trade_terms,
       payment_method,
+      penalty_guarantee,
       issued_at,
       expires_at
     FROM public_offers
@@ -1583,6 +1593,7 @@ function offerConfirmationText(offer) {
     `Delivery Location: ${offer.delivery_location}`,
     `Delivery Terms: ${offer.trade_terms || "Not specified"}`,
     `Payment Method: ${offer.payment_method || "Not specified"}`,
+    `Penalty Guarantee Request: ${offer.penalty_guarantee || "Not specified"}`,
     `Issue Date: ${formatDubaiDateTime(offer.issued_at)}`,
     `Expiry Date: ${formatDubaiDateTime(offer.expires_at)}`,
     "",
@@ -1694,6 +1705,7 @@ async function runDailyDigest(env, now = new Date()) {
       delivery_location,
       trade_terms,
       payment_method,
+      penalty_guarantee,
       issued_at,
       expires_at
     FROM public_offers
