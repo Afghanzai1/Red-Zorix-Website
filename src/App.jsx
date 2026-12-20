@@ -27,7 +27,7 @@ import {
   Filter,
   Copy,
   MessageCircle,
-  Printer,
+  FileDown,
   MapPin
 } from 'lucide-react'
 
@@ -126,28 +126,25 @@ const buildWhatsAppInquiryUrl = reference => {
   return `https://wa.me/${COMPANY_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`
 }
 
-const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]))
-
-const printOfferInvoice = item => {
-  const printWindow = window.open('', '_blank', 'width=850,height=900')
-  if (!printWindow) {
-    window.alert('Please allow pop-ups to print the offer invoice.')
-    return
-  }
-  const rows = [
-    ['Offer Reference', item.offer_reference],
-    ['Offer Type', item.role],
-    ['Product', item.product_name],
-    ['Quantity (MT)', item.quantity],
-    ['Price (USD/MT)', item.price || 'On request'],
-    ['Delivery Location', item.delivery_location],
-    ['Issue Date', formatDate(item.issued_at)],
-    ['Expiry Date', formatDate(item.expires_at)],
-    ['Status', item.status]
-  ]
-  printWindow.document.write(`<!doctype html><html><head><title>Offer Invoice ${escapeHtml(item.offer_reference)}</title><style>body{font-family:Arial,sans-serif;color:#203b5d;margin:40px}h1{font-size:22px;margin-bottom:4px}.brand{color:#b38a42;font-weight:bold;letter-spacing:2px}.meta{color:#64748b;margin-bottom:28px}table{width:100%;border-collapse:collapse}td{padding:12px;border:1px solid #dce3eb}td:first-child{font-weight:bold;width:38%;background:#f5f7fa}.note{margin-top:28px;font-size:12px;color:#64748b}@media print{button{display:none}}</style></head><body><div class="brand">RED ZORIX OIL TRADING LLC</div><h1>OFFER INVOICE / DETAILS</h1><div class="meta">Generated from the RED ZORIX public offer table</div><table>${rows.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}</table><p class="note">This document displays submitted offer information and does not constitute verification, certification, or a transaction guarantee.</p><script>window.onload=()=>window.print()</script></body></html>`)
-  printWindow.document.close()
+// Uses the original RED ZORIX-branded A4 PDF generator (logo, company details and offer data).
+const downloadOfferPdfFile = async offer => {
+  const { downloadOfferPdf } = await import('./offerPdf.js')
+  await downloadOfferPdf(offer)
 }
+
+const offerPdfFromListItem = item => ({
+  offerReference: item.offer_reference,
+  offerType: item.role,
+  product: item.product_name,
+  quantity: item.quantity,
+  price: item.price,
+  location: item.delivery_location,
+  tradeTerms: item.trade_terms,
+  paymentMethod: item.payment_method,
+  issuedAt: item.issued_at,
+  expiresAt: item.expires_at,
+  status: item.status
+})
 
 // Public details only. Submitter identity fields are never part of the published offer data.
 const buildOfferDetailsText = item => [
@@ -1528,11 +1525,11 @@ function App() {
                               <button
                                 className="rz-icon-btn"
                                 type="button"
-                                onClick={() => printOfferInvoice(item)}
-                                title="Print Invoice"
-                                aria-label="Print Invoice"
+                                onClick={() => downloadOfferPdfFile(offerPdfFromListItem(item)).catch(() => window.alert('The PDF could not be created. Please try again.'))}
+                                title="Download RED ZORIX A4 PDF"
+                                aria-label="Download RED ZORIX A4 PDF"
                               >
-                                <Printer size={14} />
+                                <FileDown size={14} />
                               </button>
                               <a
                                 className="rz-icon-btn rz-icon-wa"
