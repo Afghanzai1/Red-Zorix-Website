@@ -104,6 +104,7 @@ const initialPublicOffer = {
   delivery_location: '',
   trade_terms: '',
   payment_method: '',
+  penalty_guarantee: '',
   identity_mode: 'new',
   full_name: '',
   company: '',
@@ -143,6 +144,7 @@ const offerPdfFromListItem = item => ({
   location: item.delivery_location,
   tradeTerms: item.trade_terms,
   paymentMethod: item.payment_method,
+  penaltyGuarantee: item.penalty_guarantee,
   issuedAt: item.issued_at,
   expiresAt: item.expires_at,
   status: item.status
@@ -1040,6 +1042,7 @@ function App() {
           delivery_location: publicOffer.delivery_location,
           trade_terms: publicOffer.trade_terms,
           payment_method: publicOffer.payment_method,
+          penalty_guarantee: publicOffer.penalty_guarantee,
           expiry_days: Number(publicOffer.expiry_days),
           turnstile_token: turnstileToken,
           terms_accepted: publicOffer.terms_accepted,
@@ -1091,6 +1094,7 @@ function App() {
           location: publicOffer.delivery_location,
           tradeTerms: publicOffer.trade_terms,
           paymentMethod: publicOffer.payment_method,
+          penaltyGuarantee: publicOffer.penalty_guarantee,
           status: 'PUBLISHED'
         }
       })
@@ -1753,6 +1757,22 @@ function App() {
                       <option value="Bank Transfer - MT103">Bank Transfer - MT103</option>
                       <option value="Exchange Transfer - TT">Exchange Transfer - TT</option>
                       <option value="Cash Against Inject">Cash Against Inject</option>
+                      <option value="By Agreement">By Agreement</option>
+                    </select>
+                  </div>
+
+                  <div className="rz-field rz-field-full">
+                    <label htmlFor="public_penalty_guarantee">Penalty Guarantee Request</label>
+                    <select
+                      id="public_penalty_guarantee"
+                      name="penalty_guarantee"
+                      value={publicOffer.penalty_guarantee}
+                      onChange={updatePublicOffer}
+                    >
+                      <option value="">Select penalty guarantee amount</option>
+                      <option value="USD 50,000">USD 50,000</option>
+                      <option value="USD 100,000">USD 100,000</option>
+                      <option value="USD 200,000">USD 200,000</option>
                       <option value="By Agreement">By Agreement</option>
                     </select>
                   </div>
