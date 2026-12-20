@@ -1777,7 +1777,7 @@ function App() {
                     </select>
                   </div>
 
-                  <div className="rz-field rz-field-full">
+                  <div className="rz-field rz-field-full rz-field-identity">
                     <label htmlFor="public_identity_mode">Submitter Identity *</label>
                     <select
                       id="public_identity_mode"
