@@ -1753,7 +1753,9 @@ function App() {
                       <option value="CIF">CIF</option>
                       <option value="CFR">CFR</option>
                       <option value="STS / OPL">STS / OPL</option>
-                      <option value="DEP & PAY - TTT, TTV">DEP & PAY - TTT, TTV</option>
+                      <option value="DEP & PAY">DEP & PAY</option>
+                      <option value="TTT">TTT</option>
+                      <option value="TTV">TTV</option>
                       <option value="By Agreement">By Agreement</option>
                     </select>
                   </div>
