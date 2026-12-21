@@ -15,7 +15,7 @@ export async function downloadOfferPdf(offer, options = {}) {
   // Load the Persian/Arabic font only when some value in this offer actually needs it.
   const needsArabic = [
     offer.offerType, offer.product, offer.quantity, offer.price,
-    offer.location, offer.tradeTerms, offer.paymentMethod, offer.penaltyGuarantee
+    offer.location, offer.tradeTerms, offer.paymentMethod, offer.penaltyGuarantee, offer.penaltyGuaranteeTiming
   ].some(hasArabicScript)
 
   const arabicReady = needsArabic ? await registerArabicFont(doc) : false
@@ -124,7 +124,8 @@ export async function downloadOfferPdf(offer, options = {}) {
     ['Delivery Location', clean(offer.location)],
     ['Delivery Terms', clean(offer.tradeTerms) || 'Not specified'],
     ['Payment Method', clean(offer.paymentMethod) || 'Not specified'],
-    ['Penalty Guarantee Request', clean(offer.penaltyGuarantee) || 'Not specified']
+    ['Penalty Guarantee Request', clean(offer.penaltyGuarantee) || 'Not specified'],
+    ['Penalty Guarantee Timing', clean(offer.penaltyGuaranteeTiming) || 'Not specified']
   ]
 
   const labelX = left + 4
