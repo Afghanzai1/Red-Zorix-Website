@@ -4,9 +4,10 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_ROLES = ["Buyer", "Seller", "Broker"];
 const ALLOWED_CAPACITIES = ["Broker", "Title Owner", "Authorized Representative"];
-const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "DEP & PAY - IPL TTV, TTT", "DEP & PAY - OPL STS", "By Agreement"];
-const ALLOWED_PAYMENT_METHODS = ["LC / DLC / SBLC", "Bank Transfer - MT103", "Exchange Transfer - TT", "Cash Against Inject", "By Agreement"];
+const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "CFR", "STS / OPL", "DEP & PAY - TTT, TTV", "By Agreement"];
+const ALLOWED_PAYMENT_METHODS = ["LC, DLC, SBLC", "Bank Transfer", "Exchange Transfer", "Cash Against Inject", "By Agreement"];
 const ALLOWED_PENALTY_GUARANTEES = ["USD 50,000", "USD 100,000", "USD 200,000", "By Agreement"];
+const ALLOWED_PENALTY_GUARANTEE_TIMINGS = ["Before contract and exchange of documents", "After exchange of documents"];
 // Limit per member (Member Reference Number) in a rolling 24 hours. Raise this when volume grows.
 const MAX_OFFERS_PER_MEMBER_PER_DAY = 10;
 const ALLOWED_OFFER_TYPES = ["Seller Offer", "Buyer Request"];
@@ -805,6 +806,7 @@ async function createPublicOffer(request, env) {
   const tradeTerms = normalizeText(data.trade_terms, 60);
   const paymentMethod = normalizeText(data.payment_method, 60);
   const penaltyGuarantee = normalizeText(data.penalty_guarantee, 40);
+  const penaltyGuaranteeTiming = normalizeText(data.penalty_guarantee_timing, 100);
   const fullName = normalizeText(data.full_name, 150);
   const company = normalizeText(data.company, 150);
   const email = normalizeText(data.email, 254).toLowerCase();
@@ -841,7 +843,9 @@ async function createPublicOffer(request, env) {
   if (
     (tradeTerms && !ALLOWED_TRADE_TERMS.includes(tradeTerms)) ||
     (paymentMethod && !ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) ||
-    (penaltyGuarantee && !ALLOWED_PENALTY_GUARANTEES.includes(penaltyGuarantee))
+    (penaltyGuarantee && !ALLOWED_PENALTY_GUARANTEES.includes(penaltyGuarantee)) ||
+    (penaltyGuaranteeTiming && !ALLOWED_PENALTY_GUARANTEE_TIMINGS.includes(penaltyGuaranteeTiming)) ||
+    (penaltyGuarantee && !penaltyGuaranteeTiming)
   ) {
     return json({
       error: "Choose a valid delivery term and payment method from the list."
@@ -998,6 +1002,7 @@ async function createPublicOffer(request, env) {
         trade_terms,
         payment_method,
         penalty_guarantee,
+        penalty_guarantee_timing,
         full_name,
         company,
         website,
@@ -1012,7 +1017,7 @@ async function createPublicOffer(request, env) {
         expires_at,
         status
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'PUBLISHED')
       ON CONFLICT (submission_key) DO NOTHING
     `).bind(
       submissionKey,
@@ -1024,6 +1029,7 @@ async function createPublicOffer(request, env) {
       tradeTerms || null,
       paymentMethod || null,
       penaltyGuarantee || null,
+      penaltyGuaranteeTiming || null,
       identity.full_name,
       identity.company,
       identity.website,
@@ -1098,6 +1104,7 @@ async function createPublicOffer(request, env) {
         trade_terms: tradeTerms,
         payment_method: paymentMethod,
         penalty_guarantee: penaltyGuarantee,
+        penalty_guarantee_timing: penaltyGuaranteeTiming,
         issued_at: savedOffer.issued_at,
         expires_at: savedOffer.expires_at,
         email: identity.email
@@ -1594,6 +1601,7 @@ function offerConfirmationText(offer) {
     `Delivery Terms: ${offer.trade_terms || "Not specified"}`,
     `Payment Method: ${offer.payment_method || "Not specified"}`,
     `Penalty Guarantee Request: ${offer.penalty_guarantee || "Not specified"}`,
+    `Penalty Guarantee Timing: ${offer.penalty_guarantee_timing || "Not specified"}`,
     `Issue Date: ${formatDubaiDateTime(offer.issued_at)}`,
     `Expiry Date: ${formatDubaiDateTime(offer.expires_at)}`,
     "",
