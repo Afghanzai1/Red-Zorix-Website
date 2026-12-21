@@ -105,7 +105,6 @@ const initialPublicOffer = {
   trade_terms: '',
   payment_method: '',
   penalty_guarantee: '',
-  penalty_guarantee_timing: '',
   identity_mode: 'new',
   full_name: '',
   company: '',
@@ -1044,7 +1043,6 @@ function App() {
           trade_terms: publicOffer.trade_terms,
           payment_method: publicOffer.payment_method,
           penalty_guarantee: publicOffer.penalty_guarantee,
-          penalty_guarantee_timing: publicOffer.penalty_guarantee_timing,
           expiry_days: Number(publicOffer.expiry_days),
           turnstile_token: turnstileToken,
           terms_accepted: publicOffer.terms_accepted,
@@ -1097,7 +1095,6 @@ function App() {
           tradeTerms: publicOffer.trade_terms,
           paymentMethod: publicOffer.payment_method,
           penaltyGuarantee: publicOffer.penalty_guarantee,
-          penaltyGuaranteeTiming: publicOffer.penalty_guarantee_timing,
           status: 'PUBLISHED'
         }
       })
@@ -1789,21 +1786,6 @@ function App() {
                       <option value="USD 100,000">USD 100,000</option>
                       <option value="USD 200,000">USD 200,000</option>
                       <option value="By Agreement">By Agreement</option>
-                    </select>
-                  </div>
-
-                  <div className="rz-field rz-field-full">
-                    <label htmlFor="public_penalty_guarantee_timing">Penalty Guarantee Timing</label>
-                    <select
-                      id="public_penalty_guarantee_timing"
-                      name="penalty_guarantee_timing"
-                      value={publicOffer.penalty_guarantee_timing}
-                      onChange={updatePublicOffer}
-                      required={Boolean(publicOffer.penalty_guarantee)}
-                    >
-                      <option value="">Select timing</option>
-                      <option value="Before contract and exchange of documents">Before contract and exchange of documents</option>
-                      <option value="After exchange of documents">After exchange of documents</option>
                     </select>
                   </div>
 
