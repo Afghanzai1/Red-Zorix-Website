@@ -1508,6 +1508,7 @@ function App() {
                           <th className="rz-hide-sm">Location</th>
                           <th className="rz-hide-sm">Execution Terms</th>
                           <th className="rz-hide-sm">Payment Method</th>
+                          <th className="rz-hide-sm">Penalty Guarantee</th>
                           <th className="rz-hide-sm">Expiry</th>
                           <th>Status</th>
                           <th>Actions</th>
@@ -1529,6 +1530,7 @@ function App() {
                               <span className="rz-mobile-offer-meta">Delivery: {item.delivery_location || '-'}</span>
                               <span className="rz-mobile-offer-meta">Execution: {item.trade_terms || '-'}</span>
                               <span className="rz-mobile-offer-meta">Payment: {item.payment_method || '-'}</span>
+                              <span className="rz-mobile-offer-meta">Penalty Guarantee: {item.penalty_guarantee || '-'}</span>
                               <span className="rz-mobile-offer-meta">Expiry: {formatDate(item.expires_at)}</span>
                             </td>
                             <td>{item.quantity}</td>
@@ -1536,6 +1538,7 @@ function App() {
                             <td className="rz-hide-sm">{item.delivery_location}</td>
                             <td className="rz-hide-sm">{item.trade_terms || '-'}</td>
                             <td className="rz-hide-sm">{item.payment_method || '-'}</td>
+                            <td className="rz-hide-sm">{item.penalty_guarantee || '-'}</td>
                             <td className="rz-hide-sm">{formatDate(item.expires_at)}</td>
                             <td>
                               <span className={`rz-role ${item.status === 'EXPIRED' ? 'rz-expired' : ''}`}>
