@@ -841,7 +841,7 @@ async function createPublicOffer(request, env) {
   if (
     (tradeTerms && !ALLOWED_TRADE_TERMS.includes(tradeTerms)) ||
     (paymentMethod && !ALLOWED_PAYMENT_METHODS.includes(paymentMethod)) ||
-    (penaltyGuarantee && !ALLOWED_PENALTY_GUARANTEES.includes(penaltyGuarantee)) ||
+    (penaltyGuarantee && !ALLOWED_PENALTY_GUARANTEES.includes(penaltyGuarantee))
   ) {
     return json({
       error: "Choose a valid delivery term and payment method from the list."
