@@ -2113,3 +2113,35 @@ button {
 .rz-compact-table .rz-nowrap-cell {
   white-space: nowrap;
 }
+
+/* Live Offers on phones: keep every column visible in an Excel-like touch-scroll table. */
+@media (max-width: 640px) {
+  .rz-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+  }
+
+  .rz-compact-table {
+    width: max-content;
+    min-width: 1180px;
+    table-layout: auto;
+  }
+
+  .rz-compact-table .rz-hide-sm {
+    display: table-cell !important;
+  }
+
+  .rz-compact-table .rz-mobile-offer-meta {
+    display: none !important;
+  }
+
+  .rz-compact-table th,
+  .rz-compact-table td {
+    white-space: nowrap;
+  }
+}
