@@ -4,7 +4,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_ROLES = ["Buyer", "Seller", "Broker"];
 const ALLOWED_CAPACITIES = ["Broker", "Title Owner", "Authorized Representative"];
-const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "CFR", "STS / OPL", "DEP & PAY", "TTT", "TTV", "By Agreement"];
+const ALLOWED_TRADE_TERMS = ["FOB", "CIF", "CFR", "STS / OPL", "DEP & PAY", "TTT & TTV", "By Agreement"];
 const ALLOWED_PAYMENT_METHODS = ["LC, DLC, SBLC", "Bank Transfer", "Exchange Transfer", "Cash Against Inject", "By Agreement"];
 const ALLOWED_PENALTY_GUARANTEES = ["USD 50,000", "USD 100,000", "USD 200,000", "By Agreement"];
 const ALLOWED_PENALTY_GUARANTEE_TIMINGS = ["Before contract and exchange of documents", "After exchange of documents"];
